@@ -1,7 +1,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-const API_URL = "http://localhost:4000/api";
+const API_URL =
+  process.env.BACKEND_URL || "http://localhost:4000";
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    const response = await fetch(`${API_URL}/tasks`, {
+    const response = await fetch(`${API_URL}/api/tasks`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -33,7 +34,9 @@ export async function POST(request: NextRequest) {
     try {
       data = responseText ? JSON.parse(responseText) : {};
     } catch {
-      data = { message: responseText || "Unexpected backend response" };
+      data = {
+        message: responseText || "Unexpected backend response",
+      };
     }
 
     return NextResponse.json(data, {

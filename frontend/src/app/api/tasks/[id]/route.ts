@@ -1,8 +1,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 
-const API_URL = "http://localhost:4000/api";
-
+const API_URL =
+  process.env.BACKEND_URL || "http://localhost:4000";
 async function getAccessToken(request: NextRequest) {
   return request.cookies.get("accessToken")?.value;
 }
@@ -24,7 +24,7 @@ export async function PATCH(
     const { id } = await params;
     const body = await request.json();
 
-    const response = await fetch(`${API_URL}/tasks/${id}`, {
+    const response = await fetch(`${API_URL}/api/tasks/${id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -65,7 +65,7 @@ export async function DELETE(
 
     const { id } = await params;
 
-    const response = await fetch(`${API_URL}/tasks/${id}`, {
+    const response = await fetch(`${API_URL}/api/tasks/${id}`, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${accessToken}`,

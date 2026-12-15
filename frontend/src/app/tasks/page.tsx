@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
@@ -64,7 +63,7 @@ async function getCurrentUser(): Promise<CurrentUser> {
     }
 
     const payload = JSON.parse(
-      Buffer.from(tokenParts[1], "base64url").toString("utf8")
+      Buffer.from(tokenParts[1], "base64url").toString("utf8"),
     );
 
     if (
@@ -91,7 +90,9 @@ async function getTasks(): Promise<Task[]> {
     redirect("/login");
   }
 
-  const response = await fetch("http://localhost:4000/api/tasks", {
+  const API_URL = process.env.BACKEND_URL || "http://localhost:4000";
+
+  const response = await fetch(`${API_URL}/api/tasks`, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
@@ -145,11 +146,7 @@ function getPriorityColor(priority: string) {
   }
 }
 
-async function TasksContent({
-  currentUser,
-}: {
-  currentUser: CurrentUser;
-}) {
+async function TasksContent({ currentUser }: { currentUser: CurrentUser }) {
   const tasks = await getTasks();
 
   return (
@@ -160,9 +157,7 @@ async function TasksContent({
       </h2>
 
       {tasks.length === 0 ? (
-        <p className="mt-6 text-slate-500">
-          No tasks available.
-        </p>
+        <p className="mt-6 text-slate-500">No tasks available.</p>
       ) : (
         <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {tasks.map((task) => {
@@ -171,17 +166,14 @@ async function TasksContent({
               task.assigneeId === currentUser.userId;
 
             const canDelete =
-              currentUser.role === "ADMIN" ||
-              currentUser.role === "MANAGER";
+              currentUser.role === "ADMIN" || currentUser.role === "MANAGER";
 
             return (
               <div
                 key={task.id}
                 className="rounded-xl border bg-white p-6 shadow-sm"
               >
-                <h3 className="text-xl font-semibold">
-                  {task.title}
-                </h3>
+                <h3 className="text-xl font-semibold">{task.title}</h3>
 
                 <p className="mt-2 text-sm text-slate-500">
                   {task.description || "No description"}
@@ -215,7 +207,7 @@ async function TasksContent({
                     Status:{" "}
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusColor(
-                        task.status
+                        task.status,
                       )}`}
                     >
                       {task.status.replace("_", " ")}
@@ -226,7 +218,7 @@ async function TasksContent({
                     Priority:{" "}
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${getPriorityColor(
-                        task.priority
+                        task.priority,
                       )}`}
                     >
                       {task.priority}
@@ -278,31 +270,22 @@ async function TasksPageContent() {
   const currentUser = await getCurrentUser();
 
   const canCreateTask =
-    currentUser.role === "ADMIN" ||
-    currentUser.role === "MANAGER";
+    currentUser.role === "ADMIN" || currentUser.role === "MANAGER";
 
   return (
     <main className="min-h-screen bg-slate-50 p-8">
-      <h1 className="text-3xl font-bold">
-        Tasks Management
-      </h1>
+      <h1 className="text-3xl font-bold">Tasks Management</h1>
 
       {canCreateTask && (
         <div className="mt-8 rounded-xl border bg-white p-6 shadow-sm">
-          <h2 className="mb-5 text-xl font-semibold">
-            Create New Task
-          </h2>
+          <h2 className="mb-5 text-xl font-semibold">Create New Task</h2>
 
           <CreateTaskForm />
         </div>
       )}
 
       <Suspense
-        fallback={
-          <p className="mt-8 text-slate-500">
-            Loading tasks...
-          </p>
-        }
+        fallback={<p className="mt-8 text-slate-500">Loading tasks...</p>}
       >
         <TasksContent currentUser={currentUser} />
       </Suspense>
@@ -313,11 +296,7 @@ async function TasksPageContent() {
 export default function TasksPage() {
   return (
     <Suspense
-      fallback={
-        <p className="p-8 text-slate-500">
-          Loading tasks page...
-        </p>
-      }
+      fallback={<p className="p-8 text-slate-500">Loading tasks page...</p>}
     >
       <TasksPageContent />
     </Suspense>
