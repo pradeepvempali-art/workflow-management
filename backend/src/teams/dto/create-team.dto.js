@@ -18,8 +18,4 @@ IsOptional()(CreateTeamDto.prototype, 'description');
 IsString()(CreateTeamDto.prototype, 'description');
 MaxLength(500)(CreateTeamDto.prototype, 'description');
 
-// Team creator ID
-IsString()(CreateTeamDto.prototype, 'createdById');
-IsNotEmpty()(CreateTeamDto.prototype, 'createdById');
-
 module.exports = { CreateTeamDto };
