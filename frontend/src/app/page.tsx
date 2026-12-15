@@ -281,7 +281,7 @@ function Sidebar({ user }: { user: User | null }) {
   ];
 
   return (
-    <aside className="hidden min-h-screen w-[252px] shrink-0 flex-col bg-[#111827] px-4 py-6 text-white md:flex">
+    <aside className="sticky top-0 hidden h-screen w-[252px] shrink-0 flex-col bg-[#111827] px-4 py-6 text-white md:flex">
       <div className="mb-10 flex items-center gap-3 px-2">
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-xl font-extrabold shadow-lg shadow-blue-950/30">
           W
@@ -543,11 +543,13 @@ async function DashboardContent() {
   ];
 
   return (
-    <div className="flex min-h-screen bg-[#f5f7fb] text-slate-900">
+    <div className="flex h-screen overflow-hidden bg-slate-50 text-slate-900">
       <Sidebar user={currentUser} />
 
-      <main className="min-w-0 flex-1">
-        <Navbar />
+      <main className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        <div className="sticky top-0 z-40 shrink-0">
+          <Navbar />
+        </div>
 
         <div className="border-b border-slate-200 bg-white px-5 py-6 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
