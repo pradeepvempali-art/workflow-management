@@ -15,6 +15,12 @@
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json"
   },
   "dependencies": {
+    "@babel/core": "^8.1.7",
+    "@babel/plugin-proposal-decorators": "^8.1.7",
+    "@babel/plugin-transform-runtime": "^8.1.6",
+    "@babel/preset-env": "^8.1.5",
+    "@babel/register": "^8.1.5",
+    "@babel/runtime": "^8.1.7",
     "@nestjs/common": "^12.0.1",
     "@nestjs/core": "^12.0.1",
     "@nestjs/jwt": "^12.0.5",
@@ -33,12 +39,6 @@
     "rxjs": "^7.2.0"
   },
   "devDependencies": {
-    "@babel/core": "^8.0.1",
-    "@babel/plugin-proposal-decorators": "^8.0.2",
-    "@babel/plugin-transform-runtime": "^8.0.1",
-    "@babel/preset-env": "^8.0.2",
-    "@babel/register": "^8.0.1",
-    "@babel/runtime": "^8.0.0",
     "@nestjs/mau": "^0.2.6",
     "@nestjs/testing": "^12.0.1",
     "@types/bcrypt": "^6.0.0",
