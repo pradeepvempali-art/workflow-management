@@ -6,8 +6,6 @@ import { connection } from "next/server";
 import CreateTeamForm from "./create-team-form";
 import TeamActions from "./team-actions";
 
-const CREATED_BY_ID = "cmwix5a3p0000losc85gzr4dm";
-
 type Team = {
   id: string;
   name: string;
@@ -110,7 +108,7 @@ export default function TeamsPage() {
           Create New Team
         </h2>
 
-        <CreateTeamForm createdById={CREATED_BY_ID} />
+        <CreateTeamForm />
       </div>
 
       <Suspense

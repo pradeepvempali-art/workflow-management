@@ -1,4 +1,3 @@
-
 const {
   Controller,
   Get,
@@ -8,6 +7,7 @@ const {
   Patch,
   Delete,
   UseGuards,
+  Req,
 } = require('@nestjs/common');
 
 const { TeamsService } = require('./teams.service');
@@ -41,9 +41,12 @@ class TeamsController {
 
   // POST /api/teams
   @Post()
-  create(body) {
-    return this.teamsService.create(body);
-  }
+ create(body, request) {
+  return this.teamsService.create({
+    ...body,
+    createdById: request.user.userId,
+  });
+}
 
   // PATCH /api/teams/:id
   @Patch(':id')
@@ -103,15 +106,15 @@ Reflect.defineMetadata(
 
 Param('id')(TeamsController.prototype, 'findOne', 0);
 
-// POST DTO
 Reflect.defineMetadata(
   'design:paramtypes',
-  [CreateTeamDto],
+  [CreateTeamDto, Object],
   TeamsController.prototype,
   'create',
 );
 
 Body()(TeamsController.prototype, 'create', 0);
+Req()(TeamsController.prototype, 'create', 1);
 
 // PATCH team parameters
 Reflect.defineMetadata(

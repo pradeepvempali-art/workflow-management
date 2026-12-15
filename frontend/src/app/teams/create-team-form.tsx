@@ -4,13 +4,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-type CreateTeamFormProps = {
-  createdById: string;
-};
-
-export default function CreateTeamForm({
-  createdById,
-}: CreateTeamFormProps) {
+export default function CreateTeamForm() {
   const router = useRouter();
 
   const [name, setName] = useState("");
@@ -32,7 +26,6 @@ export default function CreateTeamForm({
         body: JSON.stringify({
           name,
           description: description || undefined,
-          createdById,
         }),
       });
 
