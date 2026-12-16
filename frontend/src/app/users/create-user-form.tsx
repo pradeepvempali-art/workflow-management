@@ -65,99 +65,108 @@ export default function CreateUserForm() {
     }
   }
 
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10";
+
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-slate-700";
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2">
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid gap-5 md:grid-cols-2">
         <div>
-          <label className="mb-1 block text-sm font-medium">
-            First Name
-          </label>
+          <label className={labelClass}>First Name *</label>
           <input
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             required
             maxLength={100}
-            className="w-full rounded-lg border px-3 py-2"
-            placeholder="Enter first name"
+            className={inputClass}
+            placeholder="e.g. Pradeep"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium">
-            Last Name
-          </label>
+          <label className={labelClass}>Last Name *</label>
           <input
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             required
             maxLength={100}
-            className="w-full rounded-lg border px-3 py-2"
-            placeholder="Enter last name"
+            className={inputClass}
+            placeholder="e.g. Kumar"
           />
+        </div>
+
+        <div>
+          <label className={labelClass}>Email Address *</label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            maxLength={255}
+            className={inputClass}
+            placeholder="employee@company.com"
+          />
+        </div>
+
+        <div>
+          <label className={labelClass}>Password *</label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            minLength={8}
+            maxLength={72}
+            className={inputClass}
+            placeholder="Minimum 8 characters"
+          />
+        </div>
+
+        <div className="md:col-span-2">
+          <label className={labelClass}>Employee Role *</label>
+          <select
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
+            className={inputClass}
+          >
+            <option value="EMPLOYEE">Employee</option>
+            <option value="MANAGER">Manager</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+          <p className="mt-2 text-xs text-slate-500">
+            Choose the access level for this employee.
+          </p>
         </div>
       </div>
 
-      <div>
-        <label className="mb-1 block text-sm font-medium">
-          Email
-        </label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          maxLength={255}
-          className="w-full rounded-lg border px-3 py-2"
-          placeholder="Enter email address"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1 block text-sm font-medium">
-          Password
-        </label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          minLength={8}
-          maxLength={72}
-          className="w-full rounded-lg border px-3 py-2"
-          placeholder="Minimum 8 characters"
-        />
-      </div>
-
-      <div>
-        <label className="mb-1 block text-sm font-medium">
-          Role
-        </label>
-        <select
-          value={role}
-          onChange={(e) => setRole(e.target.value)}
-          className="w-full rounded-lg border px-3 py-2"
-        >
-          <option value="EMPLOYEE">Employee</option>
-          <option value="MANAGER">Manager</option>
-          <option value="ADMIN">Admin</option>
-        </select>
-      </div>
-
       {error && (
-        <p className="text-sm text-red-600">{error}</p>
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          {error}
+        </div>
       )}
 
       {success && (
-        <p className="text-sm text-green-600">{success}</p>
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+          {success}
+        </div>
       )}
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="rounded-lg bg-blue-600 px-5 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-      >
-        {loading ? "Creating..." : "Create User"}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5">
+        <p className="text-xs text-slate-500">
+          Fields marked with * are required.
+        </p>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {loading ? "Creating Employee..." : "+ Create Employee"}
+        </button>
+      </div>
     </form>
   );
 }

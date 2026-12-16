@@ -326,22 +326,7 @@ function Sidebar({ user }: { user: User | null }) {
         ))}
       </nav>
 
-      {/* HELP SECTION */}
       <div className="mt-auto">
-        <div className="mb-7 rounded-2xl border border-slate-700/80 bg-slate-800/60 p-4">
-          <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-slate-700 text-lg">
-            ?
-          </div>
-
-          <p className="text-sm font-semibold text-white">
-            Need help?
-          </p>
-
-          <p className="mt-2 text-xs leading-5 text-slate-400">
-            Contact your workspace administrator for support.
-          </p>
-        </div>
-
         {/* USER PROFILE */}
         <div className="flex items-center gap-3 border-t border-slate-700 pt-5">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-xs font-bold text-white">
