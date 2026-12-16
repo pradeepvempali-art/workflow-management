@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Project = {
@@ -16,12 +17,15 @@ type User = {
   isActive?: boolean;
 };
 
-const fieldClass =
-  "mt-2 w-full min-h-[52px] rounded-2xl !border !border-slate-200 bg-slate-50 px-5 py-3.5 text-sm font-medium text-slate-800 shadow-sm outline-none transition-all duration-200 placeholder:font-normal placeholder:text-slate-400 hover:!border-blue-300 hover:bg-white focus:!border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60";
+type CreateTaskFormProps = {
+  onSuccess?: () => void;
+  onCancel?: () => void;
+};
 
-const labelClass = "block text-sm font-semibold tracking-wide text-slate-700";
-
-export default function CreateTaskForm() {
+export default function CreateTaskForm({
+  onSuccess,
+  onCancel,
+}: CreateTaskFormProps) {
   const router = useRouter();
 
   const [title, setTitle] = useState("");
@@ -38,9 +42,6 @@ export default function CreateTaskForm() {
   const [users, setUsers] = useState<User[]>([]);
 
   const [message, setMessage] = useState("");
-  const [messageType, setMessageType] = useState<"success" | "error">(
-    "success",
-  );
   const [loading, setLoading] = useState(false);
   const [optionsLoading, setOptionsLoading] = useState(true);
 
@@ -68,9 +69,8 @@ export default function CreateTaskForm() {
         setMessage(
           error instanceof Error
             ? error.message
-            : "Unable to load projects and users.",
+            : "Unable to load projects and users."
         );
-        setMessageType("error");
       } finally {
         setOptionsLoading(false);
       }
@@ -79,19 +79,12 @@ export default function CreateTaskForm() {
     loadOptions();
   }, []);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setMessage("");
 
     if (!projectId || !creatorId) {
       setMessage("Please select a project and creator.");
-      setMessageType("error");
-      return;
-    }
-
-    if (startDate && dueDate && dueDate < startDate) {
-      setMessage("Due date cannot be earlier than the start date.");
-      setMessageType("error");
       return;
     }
 
@@ -126,12 +119,9 @@ export default function CreateTaskForm() {
         throw new Error(
           Array.isArray(data.message)
             ? data.message.join(", ")
-            : data.message || "Failed to create task",
+            : data.message || "Failed to create task"
         );
       }
-
-      setMessage("Task created successfully!");
-      setMessageType("success");
 
       setTitle("");
       setDescription("");
@@ -144,276 +134,179 @@ export default function CreateTaskForm() {
       setDueDate("");
 
       router.refresh();
+      onSuccess?.();
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Something went wrong",
+        error instanceof Error
+          ? error.message
+          : "Something went wrong"
       );
-      setMessageType("error");
     } finally {
       setLoading(false);
     }
   }
 
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 disabled:bg-slate-100";
+
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-slate-700";
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-7">
-      {/* BASIC INFORMATION */}
-      <section>
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-blue-600">
-            1
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Basic Information
-            </h3>
-            <p className="text-xs text-slate-500">
-              Enter the task title and a short description.
-            </p>
-          </div>
-        </div>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div>
+        <label className={labelClass}>Task Title *</label>
+        <input
+          required
+          maxLength={200}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className={inputClass}
+          placeholder="Enter task title"
+        />
+      </div>
 
-        <div className="space-y-5">
-          <div>
-            <label className={labelClass}>
-              Task Title <span className="text-rose-500">*</span>
-            </label>
-            <input
-              required
-              maxLength={200}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className={fieldClass}
-              placeholder="e.g. Implement user authentication"
-            />
-            <p className="mt-1.5 text-right text-xs text-slate-400">
-              {title.length}/200 characters
-            </p>
-          </div>
+      <div>
+        <label className={labelClass}>Description</label>
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className={inputClass}
+          rows={3}
+          placeholder="Describe the task and expected outcome"
+        />
+      </div>
 
-          <div>
-            <label className={labelClass}>Description</label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className={`${fieldClass} min-h-[120px] resize-y`}
-              rows={4}
-              placeholder="Describe the task, expected outcome and important details..."
-            />
-          </div>
-        </div>
-      </section>
-
-      <div className="border-t border-slate-100" />
-
-      {/* ASSIGNMENT DETAILS */}
-      <section>
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-lg font-bold text-violet-600">
-            2
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Project & Assignment
-            </h3>
-            <p className="text-xs text-slate-500">
-              Choose the project and people responsible for the task.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid gap-5 md:grid-cols-2">
-          <div>
-            <label className={labelClass}>
-              Project <span className="text-rose-500">*</span>
-            </label>
-            <select
-              required
-              value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-              disabled={optionsLoading}
-              className={fieldClass}
-            >
-              <option value="">
-                {optionsLoading ? "Loading projects..." : "Select a project"}
+      <div className="grid gap-5 md:grid-cols-2">
+        <div>
+          <label className={labelClass}>Project *</label>
+          <select
+            required
+            value={projectId}
+            onChange={(e) => setProjectId(e.target.value)}
+            disabled={optionsLoading}
+            className={inputClass}
+          >
+            <option value="">
+              {optionsLoading ? "Loading projects..." : "Select Project"}
+            </option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
               </option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.name}
-                </option>
-              ))}
-            </select>
-          </div>
+            ))}
+          </select>
+        </div>
 
-          <div>
-            <label className={labelClass}>
-              Creator <span className="text-rose-500">*</span>
-            </label>
-            <select
-              required
-              value={creatorId}
-              onChange={(e) => setCreatorId(e.target.value)}
-              disabled={optionsLoading}
-              className={fieldClass}
-            >
-              <option value="">
-                {optionsLoading ? "Loading users..." : "Select creator"}
+        <div>
+          <label className={labelClass}>Creator *</label>
+          <select
+            required
+            value={creatorId}
+            onChange={(e) => setCreatorId(e.target.value)}
+            disabled={optionsLoading}
+            className={inputClass}
+          >
+            <option value="">
+              {optionsLoading ? "Loading users..." : "Select Creator"}
+            </option>
+            {users.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.firstName} {user.lastName}
               </option>
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.firstName} {user.lastName}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="md:col-span-2">
-            <label className={labelClass}>Assign To</label>
-            <select
-              value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value)}
-              disabled={optionsLoading}
-              className={fieldClass}
-            >
-              <option value="">Unassigned</option>
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.firstName} {user.lastName} ({user.email})
-                </option>
-              ))}
-            </select>
-            <p className="mt-1.5 text-xs text-slate-400">
-              You can leave this unassigned and assign it later.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <div className="border-t border-slate-100" />
-
-      {/* STATUS AND PRIORITY */}
-      <section>
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-lg font-bold text-amber-600">
-            3
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">
-              Status & Priority
-            </h3>
-            <p className="text-xs text-slate-500">
-              Set the current progress and importance of this task.
-            </p>
-          </div>
+            ))}
+          </select>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-2">
-          <div>
-            <label className={labelClass}>Task Status</label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className={fieldClass}
-            >
-              <option value="TODO">To Do</option>
-              <option value="IN_PROGRESS">In Progress</option>
-              <option value="IN_REVIEW">In Review</option>
-              <option value="DONE">Done</option>
-            </select>
-          </div>
-
-          <div>
-            <label className={labelClass}>Priority Level</label>
-            <select
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-              className={fieldClass}
-            >
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-              <option value="URGENT">Urgent</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      <div className="border-t border-slate-100" />
-
-      {/* SCHEDULE */}
-      <section>
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-lg font-bold text-emerald-600">
-            4
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-900">Task Schedule</h3>
-            <p className="text-xs text-slate-500">
-              Define when the task starts and when it should be completed.
-            </p>
-          </div>
+        <div>
+          <label className={labelClass}>Assignee</label>
+          <select
+            value={assigneeId}
+            onChange={(e) => setAssigneeId(e.target.value)}
+            disabled={optionsLoading}
+            className={inputClass}
+          >
+            <option value="">Unassigned</option>
+            {users.map((user) => (
+              <option key={user.id} value={user.id}>
+                {user.firstName} {user.lastName}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-2">
-          <div>
-            <label className={labelClass}>Start Date</label>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className={fieldClass}
-            />
-          </div>
-
-          <div>
-            <label className={labelClass}>Due Date</label>
-            <input
-              type="date"
-              value={dueDate}
-              min={startDate || undefined}
-              onChange={(e) => setDueDate(e.target.value)}
-              className={fieldClass}
-            />
-          </div>
+        <div>
+          <label className={labelClass}>Status</label>
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            className={inputClass}
+          >
+            <option value="TODO">To Do</option>
+            <option value="IN_PROGRESS">In Progress</option>
+            <option value="IN_REVIEW">In Review</option>
+            <option value="DONE">Done</option>
+          </select>
         </div>
-      </section>
 
-      {/* FEEDBACK */}
+        <div>
+          <label className={labelClass}>Priority</label>
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value)}
+            className={inputClass}
+          >
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="HIGH">High</option>
+            <option value="URGENT">Urgent</option>
+          </select>
+        </div>
+
+        <div>
+          <label className={labelClass}>Start Date</label>
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label className={labelClass}>Due Date</label>
+          <input
+            type="date"
+            value={dueDate}
+            min={startDate || undefined}
+            onChange={(e) => setDueDate(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+      </div>
+
       {message && (
-        <div
-          role="alert"
-          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
-            messageType === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-rose-200 bg-rose-50 text-rose-700"
-          }`}
-        >
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
           {message}
-        </div>
+        </p>
       )}
 
-      {/* SUBMIT */}
-      <div className="flex flex-col-reverse justify-between gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center">
-        <p className="text-xs text-slate-400">
-          Fields marked with <span className="text-rose-500">*</span> are
-          required.
-        </p>
+      <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={loading}
+          className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+        >
+          Cancel
+        </button>
 
         <button
           type="submit"
           disabled={loading || optionsLoading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {loading ? (
-            <>
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              Creating Task...
-            </>
-          ) : (
-            <>
-              <span className="text-lg">+</span>
-              Create Task
-            </>
-          )}
+          {loading ? "Creating..." : "Create Task"}
         </button>
       </div>
     </form>

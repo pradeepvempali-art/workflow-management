@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import CreateTaskForm from "./create-task-form";
+import CreateTaskModal from "./create-task-modal";
 import TaskActions from "./task-actions";
 
 type UserRole = "ADMIN" | "MANAGER" | "EMPLOYEE";
@@ -529,12 +529,9 @@ async function TasksContent({
             </p>
 
             {currentUser.role !== "EMPLOYEE" && (
-              <a
-                href="#create-task"
-                className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
-              >
-                Create First Task
-              </a>
+              <div className="mt-5 flex justify-center">
+                <CreateTaskModal />
+              </div>
             )}
           </div>
         ) : (
@@ -591,15 +588,7 @@ async function TasksPageContent() {
               </p>
             </div>
 
-            {canCreateTask && (
-              <a
-                href="#create-task"
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-bold text-blue-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50"
-              >
-                <span className="text-xl">+</span>
-                Create New Task
-              </a>
-            )}
+            {canCreateTask && <CreateTaskModal />}
           </div>
         </section>
 
@@ -614,33 +603,7 @@ async function TasksPageContent() {
           <TasksContent currentUser={currentUser} />
         </Suspense>
 
-        {/* CREATE TASK */}
-        {canCreateTask && (
-          <section
-            id="create-task"
-            className="scroll-mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-          >
-            <div className="flex items-center gap-4 border-b border-slate-100 bg-slate-50/70 p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-2xl font-bold text-blue-700">
-                +
-              </div>
-
-              <div>
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  Create New Task
-                </h2>
-
-                <p className="mt-1 text-xs text-slate-500">
-                  Add a task, assign responsibility and set deadlines.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-6">
-              <CreateTaskForm />
-            </div>
-          </section>
-        )}
+       
 
         {/* FOOTER */}
         <footer className="flex flex-col justify-between gap-2 border-t border-slate-200 pt-5 text-xs text-slate-400 sm:flex-row">

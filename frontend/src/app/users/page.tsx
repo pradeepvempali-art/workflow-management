@@ -2,7 +2,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import CreateUserForm from "./create-user-form";
+import CreateUserModal from "./create-user-modal";
 import UserActions from "./user-actions";
 
 type UserRole = "ADMIN" | "MANAGER" | "EMPLOYEE";
@@ -419,13 +419,14 @@ async function EmployeesPageContent() {
               </div>
 
               {isAdmin && (
-                <a
-                  href="#create-employee"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-bold text-blue-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50"
-                >
-                  <span className="text-xl">+</span>
-                  Add Employee
-                </a>
+                <div className="rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-white backdrop-blur-sm">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-blue-200">
+                    Workspace access
+                  </p>
+                  <p className="mt-1 text-sm font-bold">
+                    Manage user accounts
+                  </p>
+                </div>
               )}
             </div>
           </div>
@@ -442,33 +443,8 @@ async function EmployeesPageContent() {
           <EmployeesContent />
         </Suspense>
 
-        {/* CREATE EMPLOYEE */}
-        {isAdmin && (
-          <section
-            id="create-employee"
-            className="scroll-mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-          >
-            <div className="flex items-center gap-4 border-b border-slate-100 bg-slate-50/70 p-6">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-2xl font-bold text-blue-700">
-                +
-              </div>
-
-              <div>
-                <h2 className="text-lg font-extrabold text-slate-900">
-                  Add a new employee
-                </h2>
-
-                <p className="mt-1 text-xs text-slate-500">
-                  Enter employee details to create a workspace account.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-6">
-              <CreateUserForm />
-            </div>
-          </section>
-        )}
+        {/* FLOATING CREATE USER ACTION */}
+        {isAdmin && <CreateUserModal />}
 
         {/* FOOTER */}
         <footer className="flex flex-col justify-between gap-2 border-t border-slate-200 pt-5 text-xs text-slate-400 sm:flex-row">

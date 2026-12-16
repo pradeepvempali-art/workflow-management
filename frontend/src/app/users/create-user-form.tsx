@@ -1,10 +1,15 @@
-
 "use client";
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-export default function CreateUserForm() {
+type CreateUserFormProps = {
+  onSuccess?: () => void;
+};
+
+export default function CreateUserForm({
+  onSuccess,
+}: CreateUserFormProps) {
   const router = useRouter();
 
   const [firstName, setFirstName] = useState("");
@@ -53,9 +58,10 @@ export default function CreateUserForm() {
       setEmail("");
       setPassword("");
       setRole("EMPLOYEE");
-      setSuccess("Employee created successfully.");
+      setSuccess("User created successfully.");
 
       router.refresh();
+      onSuccess?.();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong"
@@ -66,105 +72,129 @@ export default function CreateUserForm() {
   }
 
   const inputClass =
-    "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10";
+    "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10";
 
-  const labelClass =
-    "mb-2 block text-sm font-semibold text-slate-700";
+  const labelClass = "block text-sm font-semibold text-slate-700";
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid gap-5 md:grid-cols-2">
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <label className={labelClass}>First Name *</label>
+          <label className={labelClass}>
+            First Name <span className="text-rose-500">*</span>
+          </label>
           <input
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             required
             maxLength={100}
             className={inputClass}
-            placeholder="e.g. Pradeep"
+            placeholder="Enter first name"
+            autoComplete="given-name"
           />
         </div>
 
         <div>
-          <label className={labelClass}>Last Name *</label>
+          <label className={labelClass}>
+            Last Name <span className="text-rose-500">*</span>
+          </label>
           <input
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             required
             maxLength={100}
             className={inputClass}
-            placeholder="e.g. Kumar"
+            placeholder="Enter last name"
+            autoComplete="family-name"
           />
-        </div>
-
-        <div>
-          <label className={labelClass}>Email Address *</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            maxLength={255}
-            className={inputClass}
-            placeholder="employee@company.com"
-          />
-        </div>
-
-        <div>
-          <label className={labelClass}>Password *</label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            maxLength={72}
-            className={inputClass}
-            placeholder="Minimum 8 characters"
-          />
-        </div>
-
-        <div className="md:col-span-2">
-          <label className={labelClass}>Employee Role *</label>
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-            className={inputClass}
-          >
-            <option value="EMPLOYEE">Employee</option>
-            <option value="MANAGER">Manager</option>
-            <option value="ADMIN">Admin</option>
-          </select>
-          <p className="mt-2 text-xs text-slate-500">
-            Choose the access level for this employee.
-          </p>
         </div>
       </div>
 
+      <div>
+        <label className={labelClass}>
+          Email <span className="text-rose-500">*</span>
+        </label>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          maxLength={255}
+          className={inputClass}
+          placeholder="name@company.com"
+          autoComplete="email"
+        />
+      </div>
+
+      <div>
+        <label className={labelClass}>
+          Password <span className="text-rose-500">*</span>
+        </label>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={8}
+          maxLength={72}
+          className={inputClass}
+          placeholder="Minimum 8 characters"
+          autoComplete="new-password"
+        />
+        <p className="mt-2 text-xs text-slate-400">
+          Use at least 8 characters.
+        </p>
+      </div>
+
+      <div>
+        <label className={labelClass}>
+          User Role <span className="text-rose-500">*</span>
+        </label>
+        <select
+          value={role}
+          onChange={(e) => setRole(e.target.value)}
+          className={inputClass}
+        >
+          <option value="EMPLOYEE">Employee</option>
+          <option value="MANAGER">Manager</option>
+          <option value="ADMIN">Admin</option>
+        </select>
+      </div>
+
       {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
           {error}
         </div>
       )}
 
       {success && (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700">
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+        >
           {success}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5">
-        <p className="text-xs text-slate-500">
-          Fields marked with * are required.
-        </p>
+      <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          onClick={() => onSuccess?.()}
+          disabled={loading}
+          className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+        >
+          Close
+        </button>
 
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center justify-center rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl bg-teal-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {loading ? "Creating Employee..." : "+ Create Employee"}
+          {loading ? "Creating user..." : "Create User"}
         </button>
       </div>
     </form>
