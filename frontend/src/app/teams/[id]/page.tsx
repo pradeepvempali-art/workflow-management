@@ -60,6 +60,27 @@ async function getTeam(id: string): Promise<Team> {
   return response.json();
 }
 
+// Read the authenticated account role from the access token.
+async function getCurrentUserRole(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("accessToken")?.value;
+
+  if (!token) return null;
+
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+
+    const decoded = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8")
+    );
+
+    return typeof decoded.role === "string" ? decoded.role : null;
+  } catch {
+    return null;
+  }
+}
+
 // ---------------- HELPERS ----------------
 
 function getInitials(firstName: string, lastName: string) {
@@ -129,9 +150,11 @@ function StatCard({
 function MemberCard({
   member,
   teamId,
+  canManageTeam,
 }: {
   member: TeamMember;
   teamId: string;
+  canManageTeam: boolean;
 }) {
   const { user } = member;
 
@@ -215,18 +238,20 @@ function MemberCard({
           </span>
         </div>
 
-        {/* MEMBER ACTIONS */}
-        <div className="mt-4 border-t border-slate-100 pt-4">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Member management
-          </p>
+        {/* MEMBER ACTIONS - ADMIN AND MANAGER ONLY */}
+        {canManageTeam && (
+          <div className="mt-4 border-t border-slate-100 pt-4">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Member management
+            </p>
 
-          <TeamMemberActions
-            teamId={teamId}
-            userId={user.id}
-            currentRole={member.role}
-          />
-        </div>
+            <TeamMemberActions
+              teamId={teamId}
+              userId={user.id}
+              currentRole={member.role}
+            />
+          </div>
+        )}
       </div>
     </article>
   );
@@ -243,6 +268,12 @@ async function TeamDetailsContent({
 
   const { id } = await params;
   const team = await getTeam(id);
+  const currentUserRole = await getCurrentUserRole();
+
+  // Only ADMIN and MANAGER accounts can manage team membership.
+  const canManageTeam =
+    currentUserRole === "ADMIN" ||
+    currentUserRole === "MANAGER";
 
   const existingMemberIds = team.members.map(
     (member) => member.user.id
@@ -404,12 +435,14 @@ async function TeamDetailsContent({
                 Add employees to start collaborating with this team.
               </p>
 
-              <a
-                href="#add-team-member"
-                className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
-              >
-                + Add First Member
-              </a>
+              {canManageTeam && (
+                <a
+                  href="#add-team-member"
+                  className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
+                >
+                  + Add First Member
+                </a>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -418,15 +451,17 @@ async function TeamDetailsContent({
                   key={member.id}
                   member={member}
                   teamId={team.id}
+                  canManageTeam={canManageTeam}
                 />
               ))}
             </div>
           )}
         </section>
 
-        {/* ADD TEAM MEMBER */}
-        <section
-          id="add-team-member"
+        {/* ADD TEAM MEMBER - ADMIN AND MANAGER ONLY */}
+        {canManageTeam && (
+          <section
+            id="add-team-member"
           className="scroll-mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
         >
           <div className="flex items-center gap-4 border-b border-slate-100 bg-slate-50/70 p-6">
@@ -451,7 +486,8 @@ async function TeamDetailsContent({
               existingMemberIds={existingMemberIds}
             />
           </div>
-        </section>
+          </section>
+        )}
 
         {/* FOOTER */}
         <footer className="flex flex-col justify-between gap-2 border-t border-slate-200 pt-5 text-xs text-slate-400 sm:flex-row">
