@@ -4,19 +4,25 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-
 type Team = {
   id: string;
   name: string;
 };
 
+type CreateProjectFormProps = {
+  onSuccess?: () => void;
+  onCancel?: () => void;
+};
+
 const inputClass =
   "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
 
-const labelClass =
-  "block text-sm font-semibold text-slate-700";
+const labelClass = "block text-sm font-semibold text-slate-700";
 
-export default function CreateProjectForm() {
+export default function CreateProjectForm({
+  onSuccess,
+  onCancel,
+}: CreateProjectFormProps) {
   const router = useRouter();
 
   const [name, setName] = useState("");
@@ -30,7 +36,6 @@ export default function CreateProjectForm() {
   const [loading, setLoading] = useState(false);
   const [loadingTeams, setLoadingTeams] = useState(true);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     async function loadTeams() {
@@ -61,7 +66,6 @@ export default function CreateProjectForm() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
-    setSuccess("");
 
     if (!name.trim()) {
       setError("Please enter a project name");
@@ -103,9 +107,9 @@ export default function CreateProjectForm() {
       setStartDate("");
       setDueDate("");
       setTeamId("");
-      setSuccess("Project created successfully!");
 
       router.refresh();
+      onSuccess?.();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong"
@@ -117,7 +121,6 @@ export default function CreateProjectForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* BASIC DETAILS */}
       <div>
         <div className="mb-4">
           <h3 className="text-sm font-bold text-slate-900">
@@ -169,7 +172,6 @@ export default function CreateProjectForm() {
 
       <div className="border-t border-slate-100" />
 
-      {/* PROJECT CONFIGURATION */}
       <div>
         <div className="mb-4">
           <h3 className="text-sm font-bold text-slate-900">
@@ -213,7 +215,6 @@ export default function CreateProjectForm() {
               <option value="">
                 {loadingTeams ? "Loading teams..." : "No team assigned"}
               </option>
-
               {teams.map((team) => (
                 <option key={team.id} value={team.id}>
                   {team.name}
@@ -254,50 +255,38 @@ export default function CreateProjectForm() {
         </div>
       </div>
 
-      {/* FEEDBACK */}
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
         >
-          <span className="font-bold">!</span>
-          <p>{error}</p>
+          {error}
         </div>
       )}
 
-      {success && (
-        <div
-          role="status"
-          className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700"
-        >
-          <span className="font-bold">✓</span>
-          <p>{success}</p>
-        </div>
-      )}
-
-      {/* ACTIONS */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-5">
         <p className="text-xs text-slate-400">
           Fields marked with * are required.
         </p>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="inline-flex min-w-[170px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-md shadow-blue-200 transition hover:bg-blue-700 hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {loading ? (
-            <>
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-              Creating Project...
-            </>
-          ) : (
-            <>
-              <span className="text-lg leading-none">+</span>
-              Create Project
-            </>
-          )}
-        </button>
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={loading}
+            className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex min-w-[170px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? "Creating Project..." : "Create Project"}
+          </button>
+        </div>
       </div>
     </form>
   );

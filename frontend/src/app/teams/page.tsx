@@ -3,9 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import CreateTeamForm from "./create-team-form";
 import TeamActions from "./team-actions";
-
+import CreateTeamModal from "./create-team-modal";
 type Team = {
   id: string;
   name: string;
@@ -43,6 +42,29 @@ async function getTeams(): Promise<Team[]> {
   }
 
   return response.json();
+}
+
+// Read the role from the signed-in user's access token.
+// This controls which management controls are displayed in the UI.
+async function canManageTeams(): Promise<boolean> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("accessToken")?.value;
+
+  if (!token) return false;
+
+  try {
+    const payloadPart = token.split(".")[1];
+    if (!payloadPart) return false;
+
+    const payload = JSON.parse(
+      Buffer.from(payloadPart, "base64url").toString("utf8")
+    );
+
+    const role = String(payload.role ?? payload.userRole ?? "").toUpperCase();
+    return role === "ADMIN" || role === "MANAGER";
+  } catch {
+    return false;
+  }
 }
 
 // ---------------- STAT CARD ----------------
@@ -85,7 +107,15 @@ function StatCard({
 
 // ---------------- TEAM CARD ----------------
 
-function TeamCard({ team, index }: { team: Team; index: number }) {
+function TeamCard({
+  team,
+  index,
+  canManage,
+}: {
+  team: Team;
+  index: number;
+  canManage: boolean;
+}) {
   const members = team._count?.members ?? 0;
   const projects = team._count?.projects ?? 0;
 
@@ -177,13 +207,15 @@ function TeamCard({ team, index }: { team: Team; index: number }) {
             </span>
           </Link>
 
-          <div className="mt-3">
-            <TeamActions
-              teamId={team.id}
-              name={team.name}
-              description={team.description}
-            />
-          </div>
+          {canManage && (
+            <div className="mt-3">
+              <TeamActions
+                teamId={team.id}
+                name={team.name}
+                description={team.description}
+              />
+            </div>
+          )}
         </div>
       </div>
     </article>
@@ -192,7 +224,7 @@ function TeamCard({ team, index }: { team: Team; index: number }) {
 
 // ---------------- TEAMS CONTENT ----------------
 
-async function TeamsContent() {
+async function TeamsContent({ canManage }: { canManage: boolean }) {
   const teams = await getTeams();
 
   const totalTeams = teams.length;
@@ -290,12 +322,14 @@ async function TeamsContent() {
               Create your first team to start organizing your workspace.
             </p>
 
-            <a
-              href="#create-team"
-              className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
-            >
-              Create Your First Team
-            </a>
+            {canManage && (
+              <a
+                href="#create-team"
+                className="mt-5 inline-flex rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700"
+              >
+                Create Your First Team
+              </a>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -304,6 +338,7 @@ async function TeamsContent() {
                 key={team.id}
                 team={team}
                 index={index}
+                canManage={canManage}
               />
             ))}
           </div>
@@ -315,7 +350,9 @@ async function TeamsContent() {
 
 // ---------------- MAIN PAGE ----------------
 
-export default function TeamsPage() {
+export default async function TeamsPage() {
+  const canManage = await canManageTeams();
+
   return (
     <main className="min-h-screen bg-[#f4f7fb] text-slate-900">
       <div className="mx-auto max-w-[1500px] space-y-8 p-5 sm:p-8">
@@ -344,13 +381,7 @@ export default function TeamsPage() {
               </p>
             </div>
 
-            <a
-              href="#create-team"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-sm font-bold text-blue-800 shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-50"
-            >
-              <span className="text-xl">+</span>
-              Create New Team
-            </a>
+           
           </div>
         </section>
 
@@ -362,11 +393,12 @@ export default function TeamsPage() {
             </div>
           }
         >
-          <TeamsContent />
+          <TeamsContent canManage={canManage} />
         </Suspense>
 
-        {/* CREATE TEAM */}
-        <section
+        {/* CREATE TEAM - ADMIN AND MANAGER ONLY */}
+        {canManage && (
+          <section
           id="create-team"
           className="scroll-mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
         >
@@ -387,9 +419,10 @@ export default function TeamsPage() {
           </div>
 
           <div className="p-6">
-            <CreateTeamForm />
+<CreateTeamModal />
           </div>
-        </section>
+          </section>
+        )}
 
         {/* FOOTER */}
         <footer className="flex flex-col justify-between gap-2 border-t border-slate-200 pt-5 text-xs text-slate-400 sm:flex-row">

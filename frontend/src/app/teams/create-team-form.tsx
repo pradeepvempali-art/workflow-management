@@ -4,25 +4,30 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
-export default function CreateTeamForm() {
+type CreateTeamFormProps = {
+  onSuccess?: () => void;
+  onCancel?: () => void;
+};
+
+export default function CreateTeamForm({
+  onSuccess,
+  onCancel,
+}: CreateTeamFormProps) {
   const router = useRouter();
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
 
   const inputClass =
-    "mt-2 w-full rounded-2xl border border-slate-200 bg-slate-50 px-5 py-4 text-sm font-medium text-slate-800 shadow-sm outline-none transition-all duration-200 placeholder:font-normal placeholder:text-slate-400 hover:border-blue-300 hover:bg-white focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10";
+    "mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
 
-  const labelClass =
-    "block text-sm font-semibold text-slate-700";
+  const labelClass = "block text-sm font-semibold text-slate-700";
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
-    setSuccess("");
 
     if (!name.trim()) {
       setError("Please enter a team name.");
@@ -55,9 +60,9 @@ export default function CreateTeamForm() {
 
       setName("");
       setDescription("");
-      setSuccess("Team created successfully!");
 
       router.refresh();
+      onSuccess?.();
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong"
@@ -68,9 +73,7 @@ export default function CreateTeamForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-7">
-
-      {/* TEAM NAME */}
+    <form onSubmit={handleSubmit} className="space-y-6">
       <div>
         <label className={labelClass}>
           Team Name <span className="text-rose-500">*</span>
@@ -85,32 +88,28 @@ export default function CreateTeamForm() {
           placeholder="e.g. Engineering Team"
         />
 
-        <p className="mt-1.5 text-right text-xs text-slate-400">
+        <p className="mt-1 text-right text-xs text-slate-400">
           {name.length}/100 characters
         </p>
       </div>
 
-      {/* DESCRIPTION */}
       <div>
-        <label className={labelClass}>
-          Team Description
-        </label>
+        <label className={labelClass}>Team Description</label>
 
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           maxLength={500}
           className={`${inputClass} min-h-[130px] resize-y`}
-          placeholder="Describe the team's responsibilities, goals and purpose..."
+          placeholder="Describe the team's responsibilities and goals..."
           rows={4}
         />
 
-        <p className="mt-1.5 text-right text-xs text-slate-400">
+        <p className="mt-1 text-right text-xs text-slate-400">
           {description.length}/500 characters
         </p>
       </div>
 
-      {/* ERROR MESSAGE */}
       {error && (
         <div
           role="alert"
@@ -120,38 +119,22 @@ export default function CreateTeamForm() {
         </div>
       )}
 
-      {/* SUCCESS MESSAGE */}
-      {success && (
-        <div
-          role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700"
+      <div className="flex justify-end gap-3 border-t border-slate-100 pt-5">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={loading}
+          className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
         >
-          {success}
-        </div>
-      )}
-
-      {/* SUBMIT BUTTON */}
-      <div className="flex flex-col-reverse justify-between gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center">
-        <p className="text-xs text-slate-400">
-          Fields marked with <span className="text-rose-500">*</span> are required.
-        </p>
+          Cancel
+        </button>
 
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:from-blue-700 hover:to-indigo-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-xl bg-teal-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {loading ? (
-            <>
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              Creating Team...
-            </>
-          ) : (
-            <>
-              <span className="text-lg">+</span>
-              Create Team
-            </>
-          )}
+          {loading ? "Creating Team..." : "Create Team"}
         </button>
       </div>
     </form>

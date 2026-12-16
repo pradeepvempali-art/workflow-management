@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import CreateProjectForm from "./create-project-form";
+import CreateProjectModal from "./create-project-modal";
 import ProjectActions from "./project-actions";
 
 type Project = {
@@ -56,6 +56,46 @@ async function getProjects(): Promise<Project[]> {
 
   const data = await response.json();
   return Array.isArray(data) ? data : [];
+}
+
+type CurrentUser = {
+  role?: string;
+};
+
+async function getCurrentUserRole(): Promise<string | null> {
+  try {
+    const cookieStore = await cookies();
+    const accessToken = cookieStore.get("accessToken")?.value;
+    if (!accessToken) return null;
+
+    const tokenPayload = accessToken.split(".")[1];
+    if (!tokenPayload) return null;
+
+    const payload = JSON.parse(
+      Buffer.from(tokenPayload, "base64url").toString("utf8")
+    );
+    const userId = payload.sub;
+    if (!userId) return null;
+
+    const backendUrl =
+      process.env.BACKEND_URL || "http://localhost:4000";
+
+    const response = await fetch(
+      `${backendUrl}/api/users/${encodeURIComponent(userId)}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      }
+    );
+
+    if (!response.ok) return null;
+
+    const user: CurrentUser = await response.json();
+    return user.role ?? null;
+  } catch (error) {
+    console.error("Failed to get current user role:", error);
+    return null;
+  }
 }
 
 function formatDate(date: string | null) {
@@ -136,10 +176,11 @@ function Sidebar() {
   );
 }
 
-async function ProjectsContent() {
+async function ProjectsContent({ role }: { role: string | null }) {
   await connection();
 
   const projects = await getProjects();
+  const canManageProjects = role === "ADMIN" || role === "MANAGER";
 
   const activeCount = projects.filter(
     (project) => project.status === "ACTIVE"
@@ -252,7 +293,9 @@ async function ProjectsContent() {
               No projects yet
             </h3>
             <p className="mt-2 text-sm text-slate-500">
-              Create your first project to get started.
+              {canManageProjects
+                ? "Create your first project to get started."
+                : "No projects are available in your workspace yet."}
             </p>
           </div>
         ) : (
@@ -335,9 +378,11 @@ async function ProjectsContent() {
                     </div>
                   </div>
 
-                  <div className="mt-5">
-                    <ProjectActions projectId={project.id} />
-                  </div>
+                  {canManageProjects && (
+                    <div className="mt-5">
+                      <ProjectActions projectId={project.id} />
+                    </div>
+                  )}
                 </div>
               </article>
             ))}
@@ -348,7 +393,10 @@ async function ProjectsContent() {
   );
 }
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  const role = await getCurrentUserRole();
+  const canManageProjects = role === "ADMIN" || role === "MANAGER";
+
   return (
     <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
       <Sidebar />
@@ -389,27 +437,7 @@ export default function ProjectsPage() {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 bg-gradient-to-r from-blue-50 to-white px-6 py-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-xl text-white shadow-md shadow-blue-200">
-                  +
-                </div>
-                <div>
-                  <h2 className="font-bold text-slate-900">
-                    Create New Project
-                  </h2>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Add project details, timeline and team assignment.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-5 md:p-6">
-              <CreateProjectForm />
-            </div>
-          </section>
+         
 
           <Suspense
             fallback={
@@ -418,9 +446,10 @@ export default function ProjectsPage() {
               </div>
             }
           >
-            <ProjectsContent />
+            <ProjectsContent role={role} />
           </Suspense>
         </div>
+        {canManageProjects && <CreateProjectModal />}
       </main>
     </div>
   );
