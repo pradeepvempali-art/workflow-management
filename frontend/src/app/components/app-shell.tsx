@@ -1,16 +1,12 @@
 
 "use client";
 
+import { Suspense, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
 import Navbar from "./navbar";
 import Sidebar from "./sidebar";
 
-export default function AppShell({
-  children,
-}: {
-  children: ReactNode;
-}) {
+function AppShellContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   if (pathname === "/login") {
@@ -31,5 +27,23 @@ export default function AppShell({
         </main>
       </div>
     </div>
+  );
+}
+
+export default function AppShell({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#f4f7fb]">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-blue-100 border-t-blue-600" />
+        </div>
+      }
+    >
+      <AppShellContent>{children}</AppShellContent>
+    </Suspense>
   );
 }
