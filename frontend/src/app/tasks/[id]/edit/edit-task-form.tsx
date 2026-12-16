@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type UserRole = "ADMIN" | "MANAGER" | "EMPLOYEE";
@@ -46,14 +46,10 @@ export default function EditTaskForm({
   const isEmployee = role === "EMPLOYEE";
 
   const [title, setTitle] = useState(task.title);
-  const [description, setDescription] = useState(
-    task.description || ""
-  );
+  const [description, setDescription] = useState(task.description || "");
   const [projectId, setProjectId] = useState(task.projectId);
   const [creatorId, setCreatorId] = useState(task.creatorId);
-  const [assigneeId, setAssigneeId] = useState(
-    task.assigneeId || ""
-  );
+  const [assigneeId, setAssigneeId] = useState(task.assigneeId || "");
   const [status, setStatus] = useState(task.status);
   const [priority, setPriority] = useState(task.priority);
 
@@ -68,18 +64,13 @@ export default function EditTaskForm({
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function handleSubmit(
-    event: React.FormEvent<HTMLFormElement>
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
     setMessage("");
 
     const updateData = isEmployee
-      ? {
-          description,
-          status,
-        }
+      ? { description, status }
       : {
           title,
           description,
@@ -124,145 +115,214 @@ export default function EditTaskForm({
     }
   }
 
-  const inputClass =
-    "w-full rounded-lg border border-slate-300 px-3 py-3 outline-none focus:border-blue-500";
+  const fieldClass =
+    "w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10";
+
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-slate-700";
+
+  const sectionClass =
+    "rounded-2xl border border-slate-200 bg-white p-5 sm:p-6";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {!isEmployee && (
+
+      {/* TASK INFORMATION */}
+      <section className={sectionClass}>
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-lg text-blue-600">
+            ◈
+          </div>
+          <div>
+            <h2 className="font-bold text-slate-900">
+              Task Information
+            </h2>
+            <p className="text-xs text-slate-500">
+              Basic details about this task
+            </p>
+          </div>
+        </div>
+
+        {!isEmployee && (
+          <div className="mb-5">
+            <label className={labelClass}>Task Title *</label>
+            <input
+              className={fieldClass}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              maxLength={200}
+              placeholder="Enter task title"
+            />
+          </div>
+        )}
+
         <div>
-          <label className="mb-2 block font-medium">
-            Task Title *
-          </label>
-          <input
-            className={inputClass}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            maxLength={200}
+          <div className="mb-2 flex items-center justify-between">
+            <label className={labelClass + " mb-0"}>
+              Description
+            </label>
+            <span className="text-xs text-slate-400">
+              {description.length}/2000
+            </span>
+          </div>
+          <textarea
+            className={fieldClass + " min-h-32 resize-y"}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={4}
+            maxLength={2000}
+            placeholder="Describe the task and expected outcome..."
           />
         </div>
-      )}
-
-      <div>
-        <label className="mb-2 block font-medium">
-          Description
-        </label>
-        <textarea
-          className={inputClass}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={4}
-          maxLength={2000}
-        />
-      </div>
+      </section>
 
       {!isEmployee && (
-        <div className="grid gap-5 md:grid-cols-2">
-          <div>
-            <label className="mb-2 block font-medium">
-              Project *
-            </label>
-            <select
-              className={inputClass}
-              value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-              required
-            >
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.name}
-                </option>
-              ))}
-            </select>
-          </div>
+        <>
+          {/* ASSIGNMENT */}
+          <section className={sectionClass}>
+            <div className="mb-6 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-lg text-violet-600">
+                ♙
+              </div>
+              <div>
+                <h2 className="font-bold text-slate-900">
+                  Assignment
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Project and team member details
+                </p>
+              </div>
+            </div>
 
-          <div>
-            <label className="mb-2 block font-medium">
-              Creator *
-            </label>
-            <select
-              className={inputClass}
-              value={creatorId}
-              onChange={(e) => setCreatorId(e.target.value)}
-              required
-            >
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.firstName} {user.lastName}
-                </option>
-              ))}
-            </select>
-          </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label className={labelClass}>Project *</label>
+                <select
+                  className={fieldClass}
+                  value={projectId}
+                  onChange={(e) => setProjectId(e.target.value)}
+                  required
+                >
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div>
-            <label className="mb-2 block font-medium">
-              Assignee
-            </label>
-            <select
-              className={inputClass}
-              value={assigneeId}
-              onChange={(e) => setAssigneeId(e.target.value)}
-            >
-              <option value="">Unassigned</option>
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.firstName} {user.lastName}
-                </option>
-              ))}
-            </select>
-          </div>
+              <div>
+                <label className={labelClass}>Creator *</label>
+                <select
+                  className={fieldClass}
+                  value={creatorId}
+                  onChange={(e) => setCreatorId(e.target.value)}
+                  required
+                >
+                  {users.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.firstName} {user.lastName}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div>
-            <label className="mb-2 block font-medium">
-              Priority
-            </label>
-            <select
-              className={inputClass}
-              value={priority}
-              onChange={(e) =>
-                setPriority(e.target.value as Task["priority"])
-              }
-            >
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-              <option value="URGENT">Urgent</option>
-            </select>
-          </div>
+              <div className="sm:col-span-2">
+                <label className={labelClass}>Assignee</label>
+                <select
+                  className={fieldClass}
+                  value={assigneeId}
+                  onChange={(e) => setAssigneeId(e.target.value)}
+                >
+                  <option value="">Unassigned</option>
+                  {users.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.firstName} {user.lastName} — {user.email}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </section>
 
-          <div>
-            <label className="mb-2 block font-medium">
-              Start Date
-            </label>
-            <input
-              type="date"
-              className={inputClass}
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-            />
-          </div>
+          {/* SCHEDULING */}
+          <section className={sectionClass}>
+            <div className="mb-6 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-lg text-amber-600">
+                ◷
+              </div>
+              <div>
+                <h2 className="font-bold text-slate-900">
+                  Scheduling & Priority
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Set urgency and task timeline
+                </p>
+              </div>
+            </div>
 
-          <div>
-            <label className="mb-2 block font-medium">
-              Due Date
-            </label>
-            <input
-              type="date"
-              className={inputClass}
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-            />
-          </div>
-        </div>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label className={labelClass}>Priority</label>
+                <select
+                  className={fieldClass}
+                  value={priority}
+                  onChange={(e) =>
+                    setPriority(e.target.value as Task["priority"])
+                  }
+                >
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HIGH">High</option>
+                  <option value="URGENT">Urgent</option>
+                </select>
+              </div>
+
+              <div>
+                <label className={labelClass}>Start Date</label>
+                <input
+                  type="date"
+                  className={fieldClass}
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+              </div>
+
+              <div>
+                <label className={labelClass}>Due Date</label>
+                <input
+                  type="date"
+                  className={fieldClass}
+                  value={dueDate}
+                  min={startDate || undefined}
+                  onChange={(e) => setDueDate(e.target.value)}
+                />
+              </div>
+            </div>
+          </section>
+        </>
       )}
 
-      <div>
-        <label className="mb-2 block font-medium">
-          Status
-        </label>
+      {/* STATUS */}
+      <section className={sectionClass}>
+        <div className="mb-5 flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-lg text-emerald-600">
+            ✓
+          </div>
+          <div>
+            <h2 className="font-bold text-slate-900">
+              Task Status
+            </h2>
+            <p className="text-xs text-slate-500">
+              Track the current progress of this task
+            </p>
+          </div>
+        </div>
+
+        <label className={labelClass}>Current Status</label>
         <select
-          className={inputClass}
+          className={fieldClass}
           value={status}
           onChange={(e) =>
             setStatus(e.target.value as Task["status"])
@@ -273,35 +333,50 @@ export default function EditTaskForm({
           <option value="IN_REVIEW">In Review</option>
           <option value="DONE">Done</option>
         </select>
-      </div>
+      </section>
 
       {isEmployee && (
-        <p className="text-sm text-slate-500">
+        <p className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
           You can update only the description and status of your assigned task.
         </p>
       )}
 
       {message && (
-        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700"
+        >
           {message}
-        </p>
+        </div>
       )}
 
-      <div className="flex gap-3">
+      {/* STICKY ACTIONS */}
+      <div className="sticky bottom-0 z-10 -mx-5 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white/95 px-5 py-4 backdrop-blur sm:-mx-7 sm:flex-row sm:justify-end sm:px-7">
         <button
-          type="submit"
+          type="button"
+          onClick={() => router.push(`/tasks/${task.id}`)}
           disabled={loading}
-          className="rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+          className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
         >
-          {loading ? "Updating..." : "Update Task"}
+          Cancel
         </button>
 
         <button
-          type="button"
-          onClick={() => router.back()}
-          className="rounded-lg border px-5 py-3 font-medium"
+          type="submit"
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-600/25 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Cancel
+          {loading ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              Updating Task...
+            </>
+          ) : (
+            <>
+              <span>✓</span>
+              Update Task
+            </>
+          )}
         </button>
       </div>
     </form>

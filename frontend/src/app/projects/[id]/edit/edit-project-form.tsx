@@ -28,10 +28,14 @@ type Project = {
 
 type EditProjectFormProps = {
   projectId: string;
+  onCancel?: () => void;
+  onSuccess?: () => void;
 };
 
 export default function EditProjectForm({
   projectId,
+  onCancel,
+  onSuccess,
 }: EditProjectFormProps) {
   const router = useRouter();
 
@@ -61,15 +65,11 @@ export default function EditProjectForm({
         const teamsData = await teamsResponse.json();
 
         if (!projectResponse.ok) {
-          throw new Error(
-            projectData.message || "Failed to load project"
-          );
+          throw new Error(projectData.message || "Failed to load project");
         }
 
         if (!teamsResponse.ok) {
-          throw new Error(
-            teamsData.message || "Failed to load teams"
-          );
+          throw new Error(teamsData.message || "Failed to load teams");
         }
 
         const project: Project = projectData;
@@ -134,8 +134,12 @@ export default function EditProjectForm({
         throw new Error(data.message || "Failed to update project");
       }
 
-      router.push("/projects");
-      router.refresh();
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        router.push("/projects");
+        router.refresh();
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong"
@@ -145,32 +149,44 @@ export default function EditProjectForm({
     }
   }
 
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100";
+
   if (loading) {
-    return <p className="text-slate-500">Loading project details...</p>;
+    return (
+      <div className="flex items-center justify-center gap-3 py-12 text-sm text-slate-500">
+        <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-100 border-t-blue-600" />
+        Loading project details...
+      </div>
+    );
   }
 
   if (error && !name) {
-    return <p className="text-red-600">{error}</p>;
+    return (
+      <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+        {error}
+      </div>
+    );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
       <div>
-        <label className="mb-1 block text-sm font-medium">
-          Project Name
+        <label className="mb-2 block text-sm font-semibold text-slate-700">
+          Project Name *
         </label>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
           maxLength={150}
-          className="w-full rounded-lg border px-3 py-2"
+          className={inputClass}
           placeholder="Enter project name"
         />
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium">
+        <label className="mb-2 block text-sm font-semibold text-slate-700">
           Description
         </label>
         <textarea
@@ -178,19 +194,22 @@ export default function EditProjectForm({
           onChange={(e) => setDescription(e.target.value)}
           maxLength={1000}
           rows={3}
-          className="w-full rounded-lg border px-3 py-2"
-          placeholder="Enter project description"
+          className={`${inputClass} resize-y`}
+          placeholder="Describe your project..."
         />
+        <p className="mt-1 text-right text-xs text-slate-400">
+          {description.length}/1000 characters
+        </p>
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium">
+        <label className="mb-2 block text-sm font-semibold text-slate-700">
           Project Status
         </label>
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-          className="w-full rounded-lg border px-3 py-2"
+          className={inputClass}
         >
           <option value="PLANNING">Planning</option>
           <option value="ACTIVE">Active</option>
@@ -200,21 +219,21 @@ export default function EditProjectForm({
         </select>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-sm font-medium">
+          <label className="mb-2 block text-sm font-semibold text-slate-700">
             Start Date
           </label>
           <input
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="w-full rounded-lg border px-3 py-2"
+            className={inputClass}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium">
+          <label className="mb-2 block text-sm font-semibold text-slate-700">
             Due Date
           </label>
           <input
@@ -222,19 +241,19 @@ export default function EditProjectForm({
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
             min={startDate || undefined}
-            className="w-full rounded-lg border px-3 py-2"
+            className={inputClass}
           />
         </div>
       </div>
 
       <div>
-        <label className="mb-1 block text-sm font-medium">
+        <label className="mb-2 block text-sm font-semibold text-slate-700">
           Assign Team
         </label>
         <select
           value={teamId}
           onChange={(e) => setTeamId(e.target.value)}
-          className="w-full rounded-lg border px-3 py-2"
+          className={inputClass}
         >
           <option value="">No team assigned</option>
           {teams.map((team) => (
@@ -245,23 +264,28 @@ export default function EditProjectForm({
         </select>
       </div>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
-      <div className="flex gap-3">
+      <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-end">
         <button
-          type="submit"
+          type="button"
+          onClick={onCancel || (() => router.push("/projects"))}
           disabled={saving}
-          className="rounded-lg bg-blue-600 px-5 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
+          className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
         >
-          {saving ? "Updating..." : "Update Project"}
+          Cancel
         </button>
 
         <button
-          type="button"
-          onClick={() => router.push("/projects")}
-          className="rounded-lg border px-5 py-2 hover:bg-slate-100"
+          type="submit"
+          disabled={saving || !name.trim()}
+          className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Cancel
+          {saving ? "Saving..." : "Save Changes"}
         </button>
       </div>
     </form>

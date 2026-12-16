@@ -1,6 +1,5 @@
 
 import { Suspense } from "react";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import CreateProjectModal from "./create-project-modal";
@@ -23,13 +22,9 @@ type Project = {
   };
 };
 
-const navigation = [
-  { name: "Overview", icon: "▦", href: "/" },
-  { name: "Projects", icon: "▤", href: "/projects" },
-  { name: "My Tasks", icon: "☑", href: "/tasks" },
-  { name: "Teams", icon: "♙", href: "/teams" },
-  { name: "Employees", icon: "♧", href: "/users" },
-];
+type CurrentUser = {
+  role?: string;
+};
 
 async function getProjects(): Promise<Project[]> {
   const cookieStore = await cookies();
@@ -58,14 +53,11 @@ async function getProjects(): Promise<Project[]> {
   return Array.isArray(data) ? data : [];
 }
 
-type CurrentUser = {
-  role?: string;
-};
-
 async function getCurrentUserRole(): Promise<string | null> {
   try {
     const cookieStore = await cookies();
     const accessToken = cookieStore.get("accessToken")?.value;
+
     if (!accessToken) return null;
 
     const tokenPayload = accessToken.split(".")[1];
@@ -74,6 +66,7 @@ async function getCurrentUserRole(): Promise<string | null> {
     const payload = JSON.parse(
       Buffer.from(tokenPayload, "base64url").toString("utf8")
     );
+
     const userId = payload.sub;
     if (!userId) return null;
 
@@ -83,7 +76,9 @@ async function getCurrentUserRole(): Promise<string | null> {
     const response = await fetch(
       `${backendUrl}/api/users/${encodeURIComponent(userId)}`,
       {
-        headers: { Authorization: `Bearer ${accessToken}` },
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
         cache: "no-store",
       }
     );
@@ -125,54 +120,31 @@ function getStatusStyle(status: Project["status"]) {
   }
 }
 
-function Sidebar() {
+function StatCard({
+  label,
+  value,
+  icon,
+  color,
+}: {
+  label: string;
+  value: number;
+  icon: string;
+  color: string;
+}) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-[#111827] px-4 py-6 text-white md:flex">
-      <Link href="/" className="mb-10 flex items-center gap-3 px-2">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-2xl font-bold shadow-lg shadow-blue-950/30">
-          W
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-medium text-slate-500">{label}</p>
+        <div
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-bold ${color}`}
+        >
+          {icon}
         </div>
-        <div>
-          <h1 className="text-lg font-bold tracking-tight">WorkFlow</h1>
-          <p className="text-xs text-slate-400">Management Platform</p>
-        </div>
-      </Link>
-
-      <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-        Workspace
-      </p>
-
-      <nav className="space-y-2">
-        {navigation.map((item) => {
-          const active = item.href === "/projects";
-
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
-                active
-                  ? "bg-blue-600 text-white shadow-lg shadow-blue-950/30"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
-              }`}
-            >
-              <span className="text-lg">{item.icon}</span>
-              {item.name}
-              {active && (
-                <span className="ml-auto h-1.5 w-1.5 rounded-full bg-white" />
-              )}
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="mt-auto rounded-xl border border-slate-700 bg-slate-800/70 p-4">
-        <p className="text-sm font-semibold">Need help?</p>
-        <p className="mt-2 text-xs leading-5 text-slate-400">
-          Contact your workspace administrator for support.
-        </p>
       </div>
-    </aside>
+      <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
+        {value}
+      </p>
+    </div>
   );
 }
 
@@ -205,72 +177,69 @@ async function ProjectsContent({ role }: { role: string | null }) {
   );
 
   return (
-    <>
+    <div className="space-y-8">
+      {/* PROJECT STATISTICS */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          {
-            label: "Total Projects",
-            value: projects.length,
-            icon: "▦",
-            color: "bg-blue-50 text-blue-600",
-          },
-          {
-            label: "Active Projects",
-            value: activeCount,
-            icon: "↗",
-            color: "bg-emerald-50 text-emerald-600",
-          },
-          {
-            label: "Planning",
-            value: planningCount,
-            icon: "◷",
-            color: "bg-amber-50 text-amber-600",
-          },
-          {
-            label: "Completed",
-            value: completedCount,
-            icon: "✓",
-            color: "bg-violet-50 text-violet-600",
-          },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-slate-500">
-                {item.label}
-              </p>
-              <div
-                className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold ${item.color}`}
-              >
-                {item.icon}
-              </div>
-            </div>
-            <p className="mt-4 text-3xl font-bold tracking-tight text-slate-900">
-              {item.value}
+        <StatCard
+          label="Total Projects"
+          value={projects.length}
+          icon="▦"
+          color="bg-blue-50 text-blue-600"
+        />
+        <StatCard
+          label="Active Projects"
+          value={activeCount}
+          icon="↗"
+          color="bg-emerald-50 text-emerald-600"
+        />
+        <StatCard
+          label="Planning"
+          value={planningCount}
+          icon="◷"
+          color="bg-amber-50 text-amber-600"
+        />
+        <StatCard
+          label="Completed"
+          value={completedCount}
+          icon="✓"
+          color="bg-violet-50 text-violet-600"
+        />
+      </section>
+
+      {/* ADDITIONAL STATISTICS */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div>
+            <p className="text-sm font-medium text-slate-500">
+              Tasks across projects
+            </p>
+            <p className="mt-2 text-2xl font-bold text-slate-900">
+              {totalTasks}
             </p>
           </div>
-        ))}
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-xl text-blue-600">
+            ☑
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div>
+            <p className="text-sm font-medium text-slate-500">
+              Project memberships
+            </p>
+            <p className="mt-2 text-2xl font-bold text-slate-900">
+              {totalMembers}
+            </p>
+          </div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-xl text-violet-600">
+            ♙
+          </div>
+        </div>
       </section>
 
-      <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm text-slate-500">Tasks across projects</p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {totalTasks}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-sm text-slate-500">Project memberships</p>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
-            {totalMembers}
-          </p>
-        </div>
-      </section>
-
-      <section className="mt-9">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+      {/* ALL PROJECTS */}
+      <section>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-bold text-slate-900">
               All Projects
@@ -279,6 +248,7 @@ async function ProjectsContent({ role }: { role: string | null }) {
               View and manage your workspace projects.
             </p>
           </div>
+
           <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
             {projects.length} projects
           </span>
@@ -299,7 +269,7 @@ async function ProjectsContent({ role }: { role: string | null }) {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,360px),1fr))] gap-5">
             {projects.map((project) => (
               <article
                 key={project.id}
@@ -307,14 +277,15 @@ async function ProjectsContent({ role }: { role: string | null }) {
               >
                 <div className="h-1.5 bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-500" />
 
-                <div className="p-5">
+                <div className="p-5 sm:p-6">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xl text-blue-600">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-xl text-blue-600">
                         ▦
                       </div>
+
                       <div className="min-w-0">
-                        <h3 className="truncate text-base font-bold text-slate-900">
+                        <h3 className="truncate text-lg font-bold text-slate-900">
                           {project.name}
                         </h3>
                         <p className="mt-1 text-xs text-slate-500">
@@ -332,29 +303,32 @@ async function ProjectsContent({ role }: { role: string | null }) {
                     </span>
                   </div>
 
-                  <p className="mt-5 min-h-10 text-sm leading-5 text-slate-500">
-                    {project.description || "No project description provided."}
+                  <p className="mt-5 min-h-10 text-sm leading-6 text-slate-500">
+                    {project.description ||
+                      "No project description provided."}
                   </p>
 
-                  <div className="mt-5 grid grid-cols-3 gap-2">
+                  <div className="mt-5 grid grid-cols-3 gap-3">
                     <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-[11px] font-medium text-slate-500">
+                      <p className="text-xs font-medium text-slate-500">
                         Members
                       </p>
-                      <p className="mt-1 text-lg font-bold text-slate-900">
+                      <p className="mt-1 text-xl font-bold text-slate-900">
                         {project._count?.members ?? 0}
                       </p>
                     </div>
+
                     <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-[11px] font-medium text-slate-500">
+                      <p className="text-xs font-medium text-slate-500">
                         Tasks
                       </p>
-                      <p className="mt-1 text-lg font-bold text-slate-900">
+                      <p className="mt-1 text-xl font-bold text-slate-900">
                         {project._count?.tasks ?? 0}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-slate-50 p-3">
-                      <p className="text-[11px] font-medium text-slate-500">
+
+                    <div className="min-w-0 rounded-xl bg-slate-50 p-3">
+                      <p className="text-xs font-medium text-slate-500">
                         Team
                       </p>
                       <p className="mt-1 truncate text-sm font-bold text-slate-900">
@@ -363,23 +337,23 @@ async function ProjectsContent({ role }: { role: string | null }) {
                     </div>
                   </div>
 
-                  <div className="mt-5 space-y-2 border-t border-slate-100 pt-4 text-xs">
-                    <div className="flex justify-between gap-3">
-                      <span className="text-slate-500">Start date</span>
-                      <span className="font-medium text-slate-700">
+                  <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-sm">
+                    <div>
+                      <p className="text-xs text-slate-500">Start date</p>
+                      <p className="mt-1 font-medium text-slate-700">
                         {formatDate(project.startDate)}
-                      </span>
+                      </p>
                     </div>
-                    <div className="flex justify-between gap-3">
-                      <span className="text-slate-500">Due date</span>
-                      <span className="font-medium text-slate-700">
+                    <div>
+                      <p className="text-xs text-slate-500">Due date</p>
+                      <p className="mt-1 font-medium text-slate-700">
                         {formatDate(project.dueDate)}
-                      </span>
+                      </p>
                     </div>
                   </div>
 
                   {canManageProjects && (
-                    <div className="mt-5">
+                    <div className="mt-5 border-t border-slate-100 pt-4">
                       <ProjectActions projectId={project.id} />
                     </div>
                   )}
@@ -389,7 +363,7 @@ async function ProjectsContent({ role }: { role: string | null }) {
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }
 
@@ -398,59 +372,33 @@ export default async function ProjectsPage() {
   const canManageProjects = role === "ADMIN" || role === "MANAGER";
 
   return (
-    <div className="min-h-screen bg-[#f5f7fb] text-slate-900">
-      <Sidebar />
-
-      <main className="min-h-screen md:ml-64">
-        <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-slate-200 bg-white/95 px-5 backdrop-blur md:px-8">
-          <div>
-            <h1 className="text-lg font-bold tracking-tight">
-              WorkFlow Management
-            </h1>
-            <p className="text-xs text-slate-500">
-              Manage your workspace efficiently
-            </p>
-          </div>
-
-          <div className="hidden text-right sm:block">
-            <p className="text-sm font-semibold text-slate-800">
-              Project Workspace
-            </p>
-            <p className="text-xs text-slate-500">
-              Manage and track delivery
-            </p>
-          </div>
-        </header>
-
-        <div className="space-y-7 p-5 md:p-8">
-          <section className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
-                Workspace / Projects
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
-                Projects
-              </h2>
-              <p className="mt-2 text-sm text-slate-500">
-                Plan, organize and monitor your project delivery.
-              </p>
-            </div>
-          </section>
-
-         
-
-          <Suspense
-            fallback={
-              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-                Loading projects...
-              </div>
-            }
-          >
-            <ProjectsContent role={role} />
-          </Suspense>
+    <div className="min-h-full bg-[#f4f7fb] px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
+      {/* PAGE HEADING */}
+      <section className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
+            Workspace / Projects
+          </p>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Projects
+          </h1>
+          <p className="mt-2 text-sm text-slate-500">
+            Plan, organize and monitor your project delivery.
+          </p>
         </div>
-        {canManageProjects && <CreateProjectModal />}
-      </main>
+      </section>
+
+      <Suspense
+        fallback={
+          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            Loading projects...
+          </div>
+        }
+      >
+        <ProjectsContent role={role} />
+      </Suspense>
+
+      {canManageProjects && <CreateProjectModal />}
     </div>
   );
 }

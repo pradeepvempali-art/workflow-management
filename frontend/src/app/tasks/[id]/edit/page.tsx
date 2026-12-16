@@ -1,13 +1,9 @@
-
 import { Suspense } from "react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import EditTaskForm from "./edit-task-form";
-
-const API_URL =
-  `${process.env.BACKEND_URL || "http://localhost:4000"}/api`;
+import EditTaskModal from "./edit-task-modal";
+const API_URL = `${process.env.BACKEND_URL || "http://localhost:4000"}/api`;
 
 type UserRole = "ADMIN" | "MANAGER" | "EMPLOYEE";
 
@@ -18,9 +14,7 @@ function getRoleFromToken(token: string): UserRole | null {
       Buffer.from(payload, "base64url").toString("utf8")
     );
 
-    if (
-      ["ADMIN", "MANAGER", "EMPLOYEE"].includes(decoded.role)
-    ) {
+    if (["ADMIN", "MANAGER", "EMPLOYEE"].includes(decoded.role)) {
       return decoded.role as UserRole;
     }
 
@@ -57,13 +51,12 @@ async function getData(id: string) {
     notFound();
   }
 
-if (!taskResponse.ok) {
-  const errorText = await taskResponse.text();
-
-  throw new Error(
-    `Task API failed. Status: ${taskResponse.status}. Response: ${errorText}`
-  );
-}
+  if (!taskResponse.ok) {
+    const errorText = await taskResponse.text();
+    throw new Error(
+      `Task API failed. Status: ${taskResponse.status}. Response: ${errorText}`
+    );
+  }
 
   const task = await taskResponse.json();
 
@@ -107,27 +100,13 @@ async function EditTaskContent({
   const { task, projects, users, role } = await getData(id);
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <Link
-        href={`/tasks/${id}`}
-        className="text-blue-600 hover:underline"
-      >
-        ← Back to Task Details
-      </Link>
-
-      <div className="mt-6 rounded-xl border bg-white p-8 shadow-sm">
-        <h1 className="mb-6 text-3xl font-bold">
-          Edit Task
-        </h1>
-
-        <EditTaskForm
-          task={task}
-          projects={projects}
-          users={users}
-          role={role}
-        />
-      </div>
-    </div>
+    <EditTaskModal
+      taskId={id}
+      task={task}
+      projects={projects}
+      users={users}
+      role={role}
+    />
   );
 }
 
@@ -137,12 +116,12 @@ export default function EditTaskPage({
   params: Promise<{ id: string }>;
 }) {
   return (
-    <main className="min-h-screen bg-slate-50 p-8">
+    <main className="min-h-screen bg-slate-950/40 px-4 py-6 backdrop-blur-sm sm:px-6 sm:py-10">
       <Suspense
         fallback={
-          <p className="text-slate-500">
+          <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 text-sm text-slate-500 shadow-2xl">
             Loading task details...
-          </p>
+          </div>
         }
       >
         <EditTaskContent params={params} />

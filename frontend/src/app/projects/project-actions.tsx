@@ -1,9 +1,10 @@
 
 "use client";
 
-import Link from "next/link";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import EditProjectForm from "./[id]/edit/edit-project-form";
 
 type ProjectActionsProps = {
   projectId: string;
@@ -13,8 +14,34 @@ export default function ProjectActions({
   projectId,
 }: ProjectActionsProps) {
   const router = useRouter();
+
+  const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  function closeModal() {
+    if (loading) return;
+    setEditing(false);
+    setError("");
+  }
+
+  useEffect(() => {
+    if (!editing) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !loading) {
+        closeModal();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = "";
+    };
+  }, [editing, loading]);
 
   async function handleDelete() {
     const confirmed = window.confirm(
@@ -31,10 +58,10 @@ export default function ProjectActions({
         method: "DELETE",
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(data.message || "Failed to delete project");
+        throw new Error(data?.message || "Failed to delete project");
       }
 
       router.refresh();
@@ -48,100 +75,104 @@ export default function ProjectActions({
   }
 
   return (
-    <div className="mt-5 border-t border-slate-100 pt-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href={`/projects/${projectId}`}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="h-4 w-4"
+    <>
+      <div className="mt-5 border-t border-slate-100 pt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/projects/${projectId}`}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
           >
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          View Project
-        </Link>
+            View Project
+          </a>
 
-        <Link
-          href={`/projects/${projectId}/edit`}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-700 transition hover:border-amber-300 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:ring-offset-2"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            className="h-4 w-4"
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setEditing(true);
+            }}
+            disabled={loading}
+            className="inline-flex items-center justify-center rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-700 transition hover:bg-amber-100 disabled:opacity-50"
           >
-            <path d="m16 4 4 4L9 19l-5 1 1-5L16 4Z" />
-            <path d="m14 6 4 4" />
-          </svg>
-          Edit
-        </Link>
+            Edit
+          </button>
 
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-600 transition hover:border-red-300 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {loading ? (
-            <>
-              <svg
-                className="h-4 w-4 animate-spin"
-                viewBox="0 0 24 24"
-                fill="none"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 0 1 8-8V0C5.4 0 0 5.4 0 12h4Z"
-                />
-              </svg>
-              Deleting...
-            </>
-          ) : (
-            <>
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="h-4 w-4"
-              >
-                <path d="M3 6h18" />
-                <path d="M8 6V4h8v2" />
-                <path d="m19 6-1 14H6L5 6" />
-                <path d="M10 11v5M14 11v5" />
-              </svg>
-              Delete
-            </>
-          )}
-        </button>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={loading}
+            className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+          >
+            {loading ? "Deleting..." : "Delete"}
+          </button>
+        </div>
+
+        {error && (
+          <p role="alert" className="mt-3 text-xs text-red-600">
+            {error}
+          </p>
+        )}
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700"
-        >
-          <span className="font-bold">!</span>
-          <p>{error}</p>
-        </div>
-      )}
-    </div>
+      {editing &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                closeModal();
+              }
+            }}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="edit-project-title"
+              className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-blue-50 to-white px-6 py-5">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600">
+                    Project management
+                  </p>
+
+                  <h2
+                    id="edit-project-title"
+                    className="mt-1 text-2xl font-bold text-slate-900"
+                  >
+                    Edit Project
+                  </h2>
+
+                  <p className="mt-1 text-sm text-slate-500">
+                    Update your project information and settings.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  disabled={loading}
+                  aria-label="Close edit project popup"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-2xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="max-h-[calc(100vh-150px)] overflow-y-auto p-6">
+                <EditProjectForm
+                  projectId={projectId}
+                  onCancel={closeModal}
+                  onSuccess={() => {
+                    setEditing(false);
+                    router.refresh();
+                  }}
+                />
+              </div>
+            </section>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }

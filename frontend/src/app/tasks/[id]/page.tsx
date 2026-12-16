@@ -470,27 +470,11 @@ async function TaskDetailsContent({
         </section>
 
         {/* Comments */}
-        <section className="mt-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-xl">
-              💬
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">
-                Discussion & Comments
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Share updates and discuss this task with your team.
-              </p>
-            </div>
-          </div>
-
-          <CommentsSection
-            taskId={task.id}
-            authorId={task.creator.id}
-            initialComments={task.comments}
-          />
-        </section>
+      <CommentsSection
+  taskId={task.id}
+  authorId={task.creator.id}
+  initialComments={task.comments}
+/>
 
         {/* Audit Information */}
         <section className="mt-7 rounded-2xl border border-slate-200 bg-white px-6 py-5 shadow-sm">
