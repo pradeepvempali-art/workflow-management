@@ -136,31 +136,31 @@ export default function TeamActions({
 
   return (
     <>
-      {/* TEAM ACTION BUTTONS */}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            setTeamName(name);
-            setTeamDescription(description || "");
-            setMessage("");
-            setEditing(true);
-          }}
-          disabled={loading}
-          className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
-        >
-          Edit
-        </button>
+     {/* TEAM ACTION BUTTONS */}
+<div className="flex shrink-0 items-center gap-2">
+  <button
+    type="button"
+    onClick={() => {
+      setTeamName(name);
+      setTeamDescription(description || "");
+      setMessage("");
+      setEditing(true);
+    }}
+    disabled={loading}
+    className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+  >
+    Edit
+  </button>
 
-        <button
-          type="button"
-          onClick={deleteTeam}
-          disabled={loading}
-          className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
-        >
-          {loading ? "Deleting..." : "Delete"}
-        </button>
-      </div>
+  <button
+    type="button"
+    onClick={deleteTeam}
+    disabled={loading}
+    className="rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
+  >
+    {loading ? "Deleting..." : "Delete"}
+  </button>
+</div>
 
       {message && !editing && (
         <p className="mt-2 text-sm text-red-600">{message}</p>

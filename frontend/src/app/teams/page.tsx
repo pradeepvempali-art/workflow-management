@@ -195,28 +195,28 @@ function TeamCard({
           </div>
         </div>
 
-        {/* ACTIONS */}
-        <div className="mt-5 border-t border-slate-100 pt-5">
-          <Link
-            href={`/teams/${team.id}`}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md"
-          >
-            View Team
-            <span className="transition-transform group-hover:translate-x-1">
-              →
-            </span>
-          </Link>
+     {/* ACTIONS */}
+<div className="mt-5 border-t border-slate-100 pt-5">
+  <div className="flex items-center gap-2">
+    <Link
+      href={`/teams/${team.id}`}
+      className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md"
+    >
+      View Team
+      <span className="transition-transform group-hover:translate-x-1">
+        →
+      </span>
+    </Link>
 
-          {canManage && (
-            <div className="mt-3">
-              <TeamActions
-                teamId={team.id}
-                name={team.name}
-                description={team.description}
-              />
-            </div>
-          )}
-        </div>
+    {canManage && (
+      <TeamActions
+        teamId={team.id}
+        name={team.name}
+        description={team.description}
+      />
+    )}
+  </div>
+</div>
       </div>
     </article>
   );

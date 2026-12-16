@@ -31,17 +31,19 @@ type User = {
   email: string;
 };
 
+type EditTaskFormProps = {
+  task: Task;
+  projects: Project[];
+  users: User[];
+  role: UserRole;
+};
+
 export default function EditTaskForm({
   task,
   projects,
   users,
   role,
-}: {
-  task: Task;
-  projects: Project[];
-  users: User[];
-  role: UserRole;
-}) {
+}: EditTaskFormProps) {
   const router = useRouter();
   const isEmployee = role === "EMPLOYEE";
 
@@ -66,8 +68,15 @@ export default function EditTaskForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     setLoading(true);
     setMessage("");
+
+    if (startDate && dueDate && dueDate < startDate) {
+      setMessage("Due date cannot be earlier than start date.");
+      setLoading(false);
+      return;
+    }
 
     const updateData = isEmployee
       ? { description, status }
@@ -116,23 +125,24 @@ export default function EditTaskForm({
   }
 
   const fieldClass =
-    "w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10";
+    "w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60";
 
   const labelClass =
     "mb-2 block text-sm font-semibold text-slate-700";
 
   const sectionClass =
-    "rounded-2xl border border-slate-200 bg-white p-5 sm:p-6";
+    "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md sm:p-6";
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-6">
 
       {/* TASK INFORMATION */}
       <section className={sectionClass}>
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-lg text-blue-600">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-lg font-bold text-blue-600">
             ◈
           </div>
+
           <div>
             <h2 className="font-bold text-slate-900">
               Task Information
@@ -145,7 +155,10 @@ export default function EditTaskForm({
 
         {!isEmployee && (
           <div className="mb-5">
-            <label className={labelClass}>Task Title *</label>
+            <label className={labelClass}>
+              Task Title *
+            </label>
+
             <input
               className={fieldClass}
               value={title}
@@ -153,6 +166,7 @@ export default function EditTaskForm({
               required
               maxLength={200}
               placeholder="Enter task title"
+              disabled={loading}
             />
           </div>
         )}
@@ -162,17 +176,20 @@ export default function EditTaskForm({
             <label className={labelClass + " mb-0"}>
               Description
             </label>
+
             <span className="text-xs text-slate-400">
               {description.length}/2000
             </span>
           </div>
+
           <textarea
-            className={fieldClass + " min-h-32 resize-y"}
+            className={fieldClass + " min-h-36 resize-y"}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            rows={4}
+            rows={5}
             maxLength={2000}
             placeholder="Describe the task and expected outcome..."
+            disabled={loading}
           />
         </div>
       </section>
@@ -182,9 +199,10 @@ export default function EditTaskForm({
           {/* ASSIGNMENT */}
           <section className={sectionClass}>
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-lg text-violet-600">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-lg text-violet-600">
                 ♙
               </div>
+
               <div>
                 <h2 className="font-bold text-slate-900">
                   Assignment
@@ -197,12 +215,16 @@ export default function EditTaskForm({
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
-                <label className={labelClass}>Project *</label>
+                <label className={labelClass}>
+                  Project *
+                </label>
+
                 <select
                   className={fieldClass}
                   value={projectId}
                   onChange={(e) => setProjectId(e.target.value)}
                   required
+                  disabled={loading}
                 >
                   {projects.map((project) => (
                     <option key={project.id} value={project.id}>
@@ -213,12 +235,16 @@ export default function EditTaskForm({
               </div>
 
               <div>
-                <label className={labelClass}>Creator *</label>
+                <label className={labelClass}>
+                  Creator *
+                </label>
+
                 <select
                   className={fieldClass}
                   value={creatorId}
                   onChange={(e) => setCreatorId(e.target.value)}
                   required
+                  disabled={loading}
                 >
                   {users.map((user) => (
                     <option key={user.id} value={user.id}>
@@ -229,13 +255,18 @@ export default function EditTaskForm({
               </div>
 
               <div className="sm:col-span-2">
-                <label className={labelClass}>Assignee</label>
+                <label className={labelClass}>
+                  Assignee
+                </label>
+
                 <select
                   className={fieldClass}
                   value={assigneeId}
                   onChange={(e) => setAssigneeId(e.target.value)}
+                  disabled={loading}
                 >
                   <option value="">Unassigned</option>
+
                   {users.map((user) => (
                     <option key={user.id} value={user.id}>
                       {user.firstName} {user.lastName} — {user.email}
@@ -246,12 +277,13 @@ export default function EditTaskForm({
             </div>
           </section>
 
-          {/* SCHEDULING */}
+          {/* SCHEDULING AND PRIORITY */}
           <section className={sectionClass}>
             <div className="mb-6 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-lg text-amber-600">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-lg text-amber-600">
                 ◷
               </div>
+
               <div>
                 <h2 className="font-bold text-slate-900">
                   Scheduling & Priority
@@ -264,13 +296,17 @@ export default function EditTaskForm({
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
-                <label className={labelClass}>Priority</label>
+                <label className={labelClass}>
+                  Priority
+                </label>
+
                 <select
                   className={fieldClass}
                   value={priority}
                   onChange={(e) =>
                     setPriority(e.target.value as Task["priority"])
                   }
+                  disabled={loading}
                 >
                   <option value="LOW">Low</option>
                   <option value="MEDIUM">Medium</option>
@@ -280,23 +316,31 @@ export default function EditTaskForm({
               </div>
 
               <div>
-                <label className={labelClass}>Start Date</label>
+                <label className={labelClass}>
+                  Start Date
+                </label>
+
                 <input
                   type="date"
                   className={fieldClass}
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
+                  disabled={loading}
                 />
               </div>
 
               <div>
-                <label className={labelClass}>Due Date</label>
+                <label className={labelClass}>
+                  Due Date
+                </label>
+
                 <input
                   type="date"
                   className={fieldClass}
                   value={dueDate}
                   min={startDate || undefined}
                   onChange={(e) => setDueDate(e.target.value)}
+                  disabled={loading}
                 />
               </div>
             </div>
@@ -307,9 +351,10 @@ export default function EditTaskForm({
       {/* STATUS */}
       <section className={sectionClass}>
         <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-lg text-emerald-600">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-lg text-emerald-600">
             ✓
           </div>
+
           <div>
             <h2 className="font-bold text-slate-900">
               Task Status
@@ -320,13 +365,17 @@ export default function EditTaskForm({
           </div>
         </div>
 
-        <label className={labelClass}>Current Status</label>
+        <label className={labelClass}>
+          Current Status
+        </label>
+
         <select
           className={fieldClass}
           value={status}
           onChange={(e) =>
             setStatus(e.target.value as Task["status"])
           }
+          disabled={loading}
         >
           <option value="TODO">To Do</option>
           <option value="IN_PROGRESS">In Progress</option>
@@ -335,12 +384,19 @@ export default function EditTaskForm({
         </select>
       </section>
 
+      {/* EMPLOYEE PERMISSION INFORMATION */}
       {isEmployee && (
-        <p className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
-          You can update only the description and status of your assigned task.
-        </p>
+        <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+          <p className="text-sm font-semibold text-blue-900">
+            Employee permissions
+          </p>
+          <p className="mt-1 text-sm text-blue-700">
+            You can update only the description and status of your assigned task.
+          </p>
+        </div>
       )}
 
+      {/* ERROR MESSAGE */}
       {message && (
         <div
           role="alert"
@@ -350,34 +406,40 @@ export default function EditTaskForm({
         </div>
       )}
 
-      {/* STICKY ACTIONS */}
-      <div className="sticky bottom-0 z-10 -mx-5 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white/95 px-5 py-4 backdrop-blur sm:-mx-7 sm:flex-row sm:justify-end sm:px-7">
-        <button
-          type="button"
-          onClick={() => router.push(`/tasks/${task.id}`)}
-          disabled={loading}
-          className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-        >
-          Cancel
-        </button>
+      {/* FORM ACTIONS - NORMAL FOOTER, NOT STICKY */}
+      <div className="flex flex-col-reverse gap-3 border-t border-slate-200 bg-white pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-slate-400">
+          Please review your changes before updating.
+        </p>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-600/25 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {loading ? (
-            <>
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-              Updating Task...
-            </>
-          ) : (
-            <>
-              <span>✓</span>
-              Update Task
-            </>
-          )}
-        </button>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => router.push(`/tasks/${task.id}`)}
+            disabled={loading}
+            className="rounded-xl border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-7 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-blue-600/25 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                Updating Task...
+              </>
+            ) : (
+              <>
+                <span>✓</span>
+                Update Task
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </form>
   );

@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 type User = {
   id: string;
@@ -15,12 +15,16 @@ type User = {
 
 export default function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
 
   const [user, setUser] = useState<User | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  // Show account actions only on Dashboard
+  const showHeaderActions = pathname === "/";
 
   async function fetchUser() {
     try {
@@ -82,12 +86,16 @@ export default function Navbar() {
   }
 
   useEffect(() => {
-    fetchUser();
-    fetchUnreadCount();
-  }, []);
+    if (showHeaderActions) {
+      fetchUser();
+      fetchUnreadCount();
+    } else {
+      setLoading(false);
+    }
+  }, [showHeaderActions]);
 
   return (
-    <header className="flex items-center justify-between border-b bg-white px-6 py-4">
+    <header className="flex min-h-[92px] items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
       <div>
         <h2 className="text-xl font-bold text-slate-900">
           Workflow Management
@@ -98,79 +106,82 @@ export default function Navbar() {
         </p>
       </div>
 
-      <div className="flex items-center gap-5">
-        {/* Notifications */}
-        <div className="relative">
-          <button
-            onClick={() =>
-              setShowNotifications((previous) => !previous)
-            }
-            className="relative rounded-lg border p-3 hover:bg-slate-50"
-            aria-label="Toggle notifications"
-          >
-            <span className="text-xl">🔔</span>
-
-            {unreadCount > 0 && (
-              <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs text-white">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-
-          {showNotifications && (
-            <div className="absolute right-0 z-50 mt-2 w-64 rounded-lg border bg-white p-4 shadow-lg">
-              <h3 className="font-semibold">Notifications</h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                You have {unreadCount} unread notifications.
-              </p>
-
-              <Link
-                href="/notifications"
-                onClick={() => setShowNotifications(false)}
-                className="mt-4 block rounded-lg bg-blue-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-blue-700"
-              >
-                View All Notifications
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Logged-in User */}
-        <div className="flex items-center gap-3">
-          {loading ? (
-            <p className="text-sm text-slate-500">Loading...</p>
-          ) : user ? (
-            <>
-              <div>
-                <p className="text-sm font-semibold text-slate-800">
-                  {user.firstName} {user.lastName}
-                </p>
-
-                <p className="text-xs text-slate-500">
-                  {user.role}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                {loggingOut ? "Logging out..." : "Logout"}
-              </button>
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="text-sm font-medium text-blue-600 hover:text-blue-700"
+      {showHeaderActions && (
+        <div className="flex items-center gap-5">
+          {/* Notifications */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() =>
+                setShowNotifications((previous) => !previous)
+              }
+              className="relative rounded-lg border border-slate-200 p-3 hover:bg-slate-50"
+              aria-label="Toggle notifications"
             >
-              Login
-            </Link>
-          )}
+              <span className="text-xl">🔔</span>
+
+              {unreadCount > 0 && (
+                <span className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs text-white">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            {showNotifications && (
+              <div className="absolute right-0 z-50 mt-2 w-64 rounded-lg border bg-white p-4 shadow-lg">
+                <h3 className="font-semibold">Notifications</h3>
+
+                <p className="mt-2 text-sm text-slate-500">
+                  You have {unreadCount} unread notifications.
+                </p>
+
+                <Link
+                  href="/notifications"
+                  onClick={() => setShowNotifications(false)}
+                  className="mt-4 block rounded-lg bg-blue-600 px-3 py-2 text-center text-sm font-medium text-white hover:bg-blue-700"
+                >
+                  View All Notifications
+                </Link>
+              </div>
+            )}
+          </div>
+
+          {/* Logged-in User */}
+          <div className="flex items-center gap-3">
+            {loading ? (
+              <p className="text-sm text-slate-500">Loading...</p>
+            ) : user ? (
+              <>
+                <div>
+                  <p className="text-sm font-semibold text-slate-800">
+                    {user.firstName} {user.lastName}
+                  </p>
+
+                  <p className="text-xs text-slate-500">
+                    {user.role}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                  className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                >
+                  {loggingOut ? "Logging out..." : "Logout"}
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/login"
+                className="text-sm font-medium text-blue-600 hover:text-blue-700"
+              >
+                Login
+              </Link>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
 }
