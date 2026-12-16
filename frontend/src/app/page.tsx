@@ -276,7 +276,7 @@ function Sidebar({ user }: { user: User | null }) {
     { name: "Projects", icon: "▤", href: "/projects" },
     { name: "My Tasks", icon: "☑", href: "/tasks" },
     { name: "Teams", icon: "♙", href: "/teams" },
-    { name: "Employees", icon: "♧", href: "/users" },
+{ name: "Users", icon: "♧", href: "/users" },
   ];
 
   return (
