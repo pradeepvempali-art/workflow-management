@@ -1,10 +1,13 @@
-
 import Link from "next/link";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import CreateTaskModal from "./create-task-modal";
 import TaskActions from "./task-actions";
+import TaskFilters, { type TaskFilterValues } from "./task-filters";
+import KanbanBoard from "./kanban-board";
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 type UserRole = "ADMIN" | "MANAGER" | "EMPLOYEE";
 
@@ -87,7 +90,70 @@ async function getCurrentUser(): Promise<CurrentUser> {
 
 // ---------------- FETCH TASKS ----------------
 
-async function getTasks(): Promise<Task[]> {
+function readFilters(params: Record<string, string | string[] | undefined>): TaskFilterValues {
+  const get = (key: string) => {
+    const value = params[key];
+    return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
+  };
+
+  return {
+    search: get("search"),
+    status: get("status"),
+    priority: get("priority"),
+    projectId: get("projectId"),
+    assigneeId: get("assigneeId"),
+    due: get("due"),
+    view: get("view") === "board" ? "board" : "grid",
+  };
+}
+
+function toBackendQuery(filters: TaskFilterValues) {
+  const params = new URLSearchParams();
+  (["search", "status", "priority", "projectId", "assigneeId", "due"] as const).forEach(
+    (key) => {
+      if (filters[key]) params.set(key, filters[key]);
+    },
+  );
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+// Options for the project and assignee dropdowns
+async function getFilterOptions(role: UserRole) {
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get("accessToken")?.value;
+  const API_URL = process.env.BACKEND_URL || "http://localhost:4000";
+  const headers = { Authorization: `Bearer ${accessToken}` };
+
+  async function load<T>(path: string): Promise<T[]> {
+    try {
+      const response = await fetch(`${API_URL}${path}`, { headers, cache: "no-store" });
+      if (!response.ok) return [];
+      const data = await response.json();
+      return Array.isArray(data) ? data : [];
+    } catch {
+      return [];
+    }
+  }
+
+  const [projects, users] = await Promise.all([
+    load<{ id: string; name: string }>("/api/projects"),
+    role === "EMPLOYEE"
+      ? Promise.resolve([])
+      : load<{ id: string; firstName: string; lastName: string; isActive: boolean }>(
+          "/api/users",
+        ),
+  ]);
+
+  return {
+    projects: projects.map((project) => ({ id: project.id, name: project.name })),
+    assignees: users
+      .filter((user) => user.isActive)
+      .map((user) => ({ id: user.id, name: `${user.firstName} ${user.lastName}` })),
+  };
+}
+
+async function getTasks(query = ""): Promise<Task[]> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get("accessToken")?.value;
 
@@ -97,7 +163,7 @@ async function getTasks(): Promise<Task[]> {
 
   const API_URL = process.env.BACKEND_URL || "http://localhost:4000";
 
-  const response = await fetch(`${API_URL}/api/tasks`, {
+  const response = await fetch(`${API_URL}/api/tasks${query}`, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
     },
@@ -419,10 +485,24 @@ function TaskCard({
 
 async function TasksContent({
   currentUser,
+  filters,
 }: {
   currentUser: CurrentUser;
+  filters: TaskFilterValues;
 }) {
-  const tasks = await getTasks();
+  const [tasks, options] = await Promise.all([
+    getTasks(toBackendQuery(filters)),
+    getFilterOptions(currentUser.role),
+  ]);
+
+  const hasActiveFilters = Boolean(
+    filters.search ||
+      filters.status ||
+      filters.priority ||
+      filters.projectId ||
+      filters.assigneeId ||
+      filters.due,
+  );
 
   const totalTasks = tasks.length;
   const completedTasks = tasks.filter(
@@ -483,6 +563,14 @@ async function TasksContent({
         ))}
       </section>
 
+      {/* SEARCH AND FILTERS */}
+      <TaskFilters
+        values={filters}
+        projects={options.projects}
+        assignees={options.assignees}
+        showAssigneeFilter={currentUser.role !== "EMPLOYEE"}
+      />
+
       {/* TASK DIRECTORY */}
       <section>
         <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -495,7 +583,7 @@ async function TasksContent({
               </h2>
 
               <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                {totalTasks} tasks
+                {totalTasks} {hasActiveFilters ? "matching" : ""} tasks
               </span>
             </div>
 
@@ -512,7 +600,22 @@ async function TasksContent({
           )}
         </div>
 
-        {tasks.length === 0 ? (
+        {tasks.length === 0 && hasActiveFilters ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
+            <h3 className="text-base font-bold text-slate-800">
+              No tasks match these filters
+            </h3>
+            <p className="mt-2 text-sm text-slate-500">
+              Try a different search, or clear the filters above.
+            </p>
+          </div>
+        ) : filters.view === "board" ? (
+          <KanbanBoard
+            tasks={tasks}
+            currentUserId={currentUser.userId}
+            isManager={currentUser.role !== "EMPLOYEE"}
+          />
+        ) : tasks.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-3xl text-blue-600">
               ▤
@@ -552,8 +655,13 @@ async function TasksContent({
 
 // ---------------- MAIN PAGE ----------------
 
-async function TasksPageContent() {
-  const currentUser = await getCurrentUser();
+async function TasksPageContent({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const [currentUser, params] = await Promise.all([getCurrentUser(), searchParams]);
+  const filters = readFilters(params);
 
   const canCreateTask =
     currentUser.role === "ADMIN" || currentUser.role === "MANAGER";
@@ -600,7 +708,7 @@ async function TasksPageContent() {
             </div>
           }
         >
-          <TasksContent currentUser={currentUser} />
+          <TasksContent currentUser={currentUser} filters={filters} />
         </Suspense>
 
        
@@ -617,7 +725,11 @@ async function TasksPageContent() {
 
 // ---------------- PAGE EXPORT ----------------
 
-export default function TasksPage() {
+export default function TasksPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   return (
     <Suspense
       fallback={
@@ -632,7 +744,8 @@ export default function TasksPage() {
         </div>
       }
     >
-      <TasksPageContent />
+      <TasksPageContent searchParams={searchParams} />
     </Suspense>
   );
 }
+

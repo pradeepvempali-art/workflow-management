@@ -358,9 +358,107 @@ class TasksService {
     };
   }
   // GET ALL PARENT TASKS
-  async findAll(user) {
+  // BUILD FILTERS FROM QUERY STRING
+  // Supported: search, status, priority, projectId, assigneeId, due
+  // status and priority accept comma-separated values, e.g. ?status=TODO,IN_PROGRESS
+  // due: overdue | today | week | none
+  // assigneeId: a user id, or "unassigned"
+  buildTaskFilters(query = {}) {
+    const filters = [];
+
+    const toList = (value, allowed) =>
+      String(value || '')
+        .split(',')
+        .map((item) => item.trim().toUpperCase())
+        .filter((item) => allowed.includes(item));
+
+    const search = typeof query.search === 'string' ? query.search.trim() : '';
+
+    if (search) {
+      filters.push({
+        OR: [
+          { title: { contains: search.slice(0, 100), mode: 'insensitive' } },
+          {
+            description: {
+              contains: search.slice(0, 100),
+              mode: 'insensitive',
+            },
+          },
+        ],
+      });
+    }
+
+    const statuses = toList(query.status, [
+      'TODO',
+      'IN_PROGRESS',
+      'IN_REVIEW',
+      'DONE',
+    ]);
+
+    if (statuses.length > 0) {
+      filters.push({ status: { in: statuses } });
+    }
+
+    const priorities = toList(query.priority, [
+      'LOW',
+      'MEDIUM',
+      'HIGH',
+      'URGENT',
+    ]);
+
+    if (priorities.length > 0) {
+      filters.push({ priority: { in: priorities } });
+    }
+
+    if (typeof query.projectId === 'string' && query.projectId) {
+      filters.push({ projectId: query.projectId });
+    }
+
+    if (typeof query.assigneeId === 'string' && query.assigneeId) {
+      filters.push({
+        assigneeId:
+          query.assigneeId === 'unassigned' ? null : query.assigneeId,
+      });
+    }
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const startOfTomorrow = new Date(startOfToday);
+    startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
+
+    const startOfNextWeek = new Date(startOfToday);
+    startOfNextWeek.setDate(startOfNextWeek.getDate() + 7);
+
+    switch (query.due) {
+      case 'overdue':
+        filters.push({
+          dueDate: { lt: startOfToday },
+          status: { not: 'DONE' },
+        });
+        break;
+      case 'today':
+        filters.push({ dueDate: { gte: startOfToday, lt: startOfTomorrow } });
+        break;
+      case 'week':
+        filters.push({ dueDate: { gte: startOfToday, lt: startOfNextWeek } });
+        break;
+      case 'none':
+        filters.push({ dueDate: null });
+        break;
+      default:
+        break;
+    }
+
+    return filters;
+  }
+
+  // GET ALL TASKS (with optional filters)
+  async findAll(user, query = {}) {
     const employeeProjectIds =
       user.role === 'EMPLOYEE' ? await this.getEmployeeProjectIds(user) : null;
+
+    const filters = this.buildTaskFilters(query);
 
     return this.prisma.task.findMany({
       where: {
@@ -373,6 +471,9 @@ class TasksService {
               },
             }
           : {}),
+        // Filters are combined with AND, so they can only narrow
+        // the results allowed by the role check above.
+        ...(filters.length > 0 ? { AND: filters } : {}),
       },
       include: {
         project: {

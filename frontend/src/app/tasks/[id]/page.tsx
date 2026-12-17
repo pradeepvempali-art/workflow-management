@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import SubtasksSection from "./subtasks-section";
 import CommentsSection from "./comments-section";
+import AttachmentsSection from "./attachments-section";
 
 const API_URL =
   `${process.env.BACKEND_URL || "http://localhost:4000"}/api`;
@@ -468,6 +469,13 @@ async function TaskDetailsContent({
             userId={currentUser.userId}
           />
         </section>
+
+        {/* Attachments */}
+        <AttachmentsSection
+          taskId={task.id}
+          userId={currentUser.userId}
+          userRole={currentUser.role}
+        />
 
         {/* Comments */}
       <CommentsSection

@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import Navbar from "./navbar";
 import Sidebar from "./sidebar";
+import LiveNotifications from "./live-notifications";
 
 function AppShellContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -26,6 +27,9 @@ function AppShellContent({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+
+      {/* Live pop-ups for new notifications */}
+      <LiveNotifications />
     </div>
   );
 }

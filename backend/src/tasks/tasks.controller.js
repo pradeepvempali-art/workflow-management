@@ -11,6 +11,7 @@ const {
   Delete,
   UseGuards,
   Req,
+  Query,
 } = require('@nestjs/common');
 
 const { TasksService } = require('./tasks.service');
@@ -28,8 +29,8 @@ class TasksController {
     return this.tasksService.getDashboardSummary(request.user);
   }
 
-  findAll(request) {
-    return this.tasksService.findAll(request.user);
+  findAll(request, query) {
+    return this.tasksService.findAll(request.user, query);
   }
 
   findOne(id, request) {
@@ -96,7 +97,10 @@ decorateMethod('getDashboardSummary', Get('dashboard/summary'), [
 ]);
 
 // Task routes
-decorateMethod('findAll', Get(), [[Req(), 0]]);
+decorateMethod('findAll', Get(), [
+  [Req(), 0],
+  [Query(), 1],
+]);
 
 decorateMethod('findOne', Get(':id'), [
   [Param('id'), 0],
@@ -154,7 +158,7 @@ Reflect.defineMetadata(
 // Method parameter metadata
 const metadata = {
   getDashboardSummary: [Object],
-  findAll: [Object],
+  findAll: [Object, Object],
   findOne: [String, Object],
   create: [CreateTaskDto, Object],
   update: [String, UpdateTaskDto, Object],

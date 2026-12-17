@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { NEW_NOTIFICATION_EVENT } from "./live-notifications";
 
 type User = {
   id: string;
@@ -93,6 +94,17 @@ export default function Navbar() {
       setLoading(false);
     }
   }, [showHeaderActions]);
+
+  // Live update: add 1 to the bell when a new notification arrives
+  useEffect(() => {
+    function handleNewNotification() {
+      setUnreadCount((count) => count + 1);
+    }
+
+    window.addEventListener(NEW_NOTIFICATION_EVENT, handleNewNotification);
+    return () =>
+      window.removeEventListener(NEW_NOTIFICATION_EVENT, handleNewNotification);
+  }, []);
 
   return (
     <header className="flex min-h-[92px] items-center justify-between border-b border-slate-200 bg-white px-6 py-4">

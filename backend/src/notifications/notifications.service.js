@@ -5,6 +5,7 @@ const {
 } = require('@nestjs/common');
 
 const { PrismaService } = require('../prisma/prisma.service');
+const { publishNotification } = require('./notification-events');
 
 class NotificationsService {
   constructor(prismaService) {
@@ -55,7 +56,7 @@ class NotificationsService {
       );
     }
 
-    return this.prisma.notification.create({
+    const notification = await this.prisma.notification.create({
       data: {
         title,
         message,
@@ -72,6 +73,11 @@ class NotificationsService {
         },
       },
     });
+
+    // Send it straight to the recipient's open browser tabs
+    publishNotification(notification);
+
+    return notification;
   }
 
   // GET ALL NOTIFICATIONS FOR A USER
