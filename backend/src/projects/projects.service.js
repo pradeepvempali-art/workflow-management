@@ -155,42 +155,66 @@ class ProjectsService {
   }
 
   // CREATE PROJECT
-  async create(dto, user) {
-    if (!user || !user.userId) {
-      throw new ForbiddenException('Authenticated user not found');
-    }
+ 
+async create(dto, user) {
+  if (!user || !user.userId) {
+    throw new ForbiddenException('Authenticated user not found');
+  }
 
-    const creator = await this.prisma.user.findUnique({
-      where: { id: user.userId },
+  const creator = await this.prisma.user.findUnique({
+    where: { id: user.userId },
+  });
+
+  if (!creator || !creator.isActive) {
+    throw new BadRequestException(
+      'Project creator does not exist or is inactive',
+    );
+  }
+
+  if (
+    dto.startDate &&
+    dto.dueDate &&
+    new Date(dto.dueDate) < new Date(dto.startDate)
+  ) {
+    throw new BadRequestException(
+      'Due date cannot be earlier than start date',
+    );
+  }
+
+  // Get active members of the assigned team
+  let teamMembers = [];
+
+  if (dto.teamId) {
+    const team = await this.prisma.team.findUnique({
+      where: { id: dto.teamId },
+      include: {
+        members: {
+          where: {
+            user: { isActive: true },
+          },
+          select: {
+            userId: true,
+          },
+        },
+      },
     });
 
-    if (!creator || !creator.isActive) {
-      throw new BadRequestException(
-        'Project creator does not exist or is inactive',
-      );
+    if (!team) {
+      throw new NotFoundException('Team not found');
     }
 
-    if (dto.teamId) {
-      const team = await this.prisma.team.findUnique({
-        where: { id: dto.teamId },
-      });
+    teamMembers = team.members.map((member) => member.userId);
+  }
 
-      if (!team) {
-        throw new NotFoundException('Team not found');
-      }
-    }
+  // Include the project creator, even if they are not in the team
+  const memberIds = [...new Set([
+    user.userId,
+    ...teamMembers,
+  ])];
 
-    if (
-      dto.startDate &&
-      dto.dueDate &&
-      new Date(dto.dueDate) < new Date(dto.startDate)
-    ) {
-      throw new BadRequestException(
-        'Due date cannot be earlier than start date',
-      );
-    }
-
-    return this.prisma.project.create({
+  // Create project and memberships together
+  return this.prisma.$transaction(async (tx) => {
+    const project = await tx.project.create({
       data: {
         name: dto.name,
         description: dto.description,
@@ -201,9 +225,25 @@ class ProjectsService {
         dueDate: dto.dueDate
           ? new Date(dto.dueDate)
           : undefined,
-        teamId: dto.teamId,
+        teamId: dto.teamId || null,
         createdById: user.userId,
       },
+    });
+
+    await tx.projectMember.createMany({
+      data: memberIds.map((userId) => ({
+        projectId: project.id,
+        userId,
+        role:
+          userId === user.userId
+            ? 'OWNER'
+            : 'MEMBER',
+      })),
+      skipDuplicates: true,
+    });
+
+    return tx.project.findUnique({
+      where: { id: project.id },
       include: {
         createdBy: {
           select: {
@@ -219,9 +259,30 @@ class ProjectsService {
             name: true,
           },
         },
+        members: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                email: true,
+                role: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            members: true,
+            tasks: true,
+          },
+        },
       },
     });
-  }
+  });
+}
+
 
   // UPDATE PROJECT
   async update(id, dto, user) {

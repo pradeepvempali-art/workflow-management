@@ -1,3 +1,4 @@
+
 @import "tailwindcss";
 
 :root {
@@ -23,4 +24,19 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  text-transform: capitalize;
+}
+
+/* Globally capitalize text entered into form fields */
+body input:not([type="email"]):not([type="password"]):not([type="url"]),
+body textarea,
+body select {
+  text-transform: capitalize !important;
+}
+
+/* Keep email and password lowercase/unchanged */
+body input[type="email"],
+body input[type="password"],
+body input[type="url"] {
+  text-transform: none !important;
 }
