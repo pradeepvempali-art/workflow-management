@@ -368,6 +368,8 @@ async function ProjectsContent({ role }: { role: string | null }) {
 }
 
 export default async function ProjectsPage() {
+  await connection();
+
   const role = await getCurrentUserRole();
   const canManageProjects = role === "ADMIN" || role === "MANAGER";
 
