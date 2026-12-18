@@ -15,6 +15,7 @@ const navigation = [
   { name: "Overview", href: "/", icon: "▦" },
   { name: "Projects", href: "/projects", icon: "▤" },
   { name: "My Tasks", href: "/tasks", icon: "☑" },
+  { name: "Reports", href: "/reports", icon: "◔" },
   { name: "Teams", href: "/teams", icon: "♙" },
   { name: "Employees", href: "/users", icon: "♧" },
   { name: "Notifications", href: "/notifications", icon: "♧" },

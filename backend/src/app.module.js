@@ -9,13 +9,13 @@ import { UsersModule } from './users/users.module';
 import { TeamsModule } from './teams/teams.module';
 import { ProjectsModule } from './projects/projects.module';
 import { TasksModule } from './tasks/tasks.module';
-import { AttachmentsModule } from './attachments/attachments.module';
 const { AuthModule } = require('./auth/auth.module');
-
 
 const { ActivityLogsModule } = require('./activity-logs/activity-logs.module');
 const { CommentsModule } = require('./comments/comments.module');
 const { NotificationsModule } = require('./notifications/notifications.module');
+const { AttachmentsModule } = require('./attachments/attachments.module');
+const { ReportsModule } = require('./reports/reports.module');
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -34,8 +34,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     CommentsModule,
     ActivityLogsModule,
       NotificationsModule,
+      AttachmentsModule,
+      ReportsModule,
       AuthModule,
-      AttachmentsModule
 
   ],
   controllers: [AppController],
