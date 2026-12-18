@@ -11,11 +11,12 @@ type User = {
   role: string;
 };
 
-const navigation = [
+const navigation: { name: string; href: string; icon: string; managersOnly?: boolean }[] = [
   { name: "Overview", href: "/", icon: "▦" },
   { name: "Projects", href: "/projects", icon: "▤" },
   { name: "My Tasks", href: "/tasks", icon: "☑" },
   { name: "Reports", href: "/reports", icon: "◔" },
+  { name: "Workload", href: "/workload", icon: "⚖", managersOnly: true },
   { name: "Teams", href: "/teams", icon: "♙" },
   { name: "Employees", href: "/users", icon: "♧" },
   { name: "Notifications", href: "/notifications", icon: "♧" },
@@ -67,7 +68,10 @@ export default function Sidebar() {
       </p>
 
       <nav className="space-y-2">
-        {navigation.map((item) => {
+        {navigation
+          // Workload is only for managers and admins
+          .filter((item) => !item.managersOnly || (user !== null && user.role !== "EMPLOYEE"))
+          .map((item) => {
           const active =
             item.href === "/"
               ? pathname === "/"

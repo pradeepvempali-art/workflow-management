@@ -1,6 +1,7 @@
-const { Injectable } = require('@nestjs/common');
+const { Injectable, ForbiddenException } = require('@nestjs/common');
 
 const { PrismaService } = require('../prisma/prisma.service');
+const { buildWorkload } = require('./workload');
 
 // Dates are grouped by this time zone, so a task finished at 11 PM in
 // India counts on the right day. Change with REPORT_TIME_ZONE in .env
@@ -256,6 +257,64 @@ class ReportsService {
     });
 
     return buildReport(tasks, { range });
+  }
+
+  // ---------------- WORKLOAD ----------------
+  // Managers and admins only: open work per person, optionally for one team
+  async getWorkload(user, teamId) {
+    if (user.role === 'EMPLOYEE') {
+      throw new ForbiddenException('Only managers and admins can see team workload');
+    }
+
+    const teams = await this.prisma.team.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+
+    const selectedTeam =
+      typeof teamId === 'string' && teams.some((team) => team.id === teamId)
+        ? teamId
+        : null;
+
+    const users = await this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        ...(selectedTeam ? { teamMemberships: { some: { teamId: selectedTeam } } } : {}),
+      },
+      select: { id: true, firstName: true, lastName: true, role: true },
+    });
+
+    const openTasks = await this.prisma.task.findMany({
+      where: {
+        status: { not: 'DONE' },
+        ...(selectedTeam
+          ? { OR: [{ assigneeId: { in: users.map((member) => member.id) } }, { assigneeId: null, project: { teamId: selectedTeam } }] }
+          : {}),
+      },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        priority: true,
+        dueDate: true,
+        assigneeId: true,
+        parentTaskId: true,
+        project: { select: { name: true } },
+      },
+    });
+
+    // Leave out admins who have no open tasks, so the list shows the team
+    const people = users.filter(
+      (member) =>
+        member.role !== 'ADMIN' ||
+        openTasks.some((task) => task.assigneeId === member.id),
+    );
+
+    return {
+      teams,
+      teamId: selectedTeam,
+      ...buildWorkload(people, openTasks, { today: dayKey(new Date()) }),
+    };
   }
 }
 

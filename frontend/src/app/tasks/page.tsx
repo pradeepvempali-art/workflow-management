@@ -1,3 +1,4 @@
+
 import Link from "next/link";
 import { Suspense } from "react";
 import { cookies } from "next/headers";
@@ -6,6 +7,7 @@ import CreateTaskModal from "./create-task-modal";
 import TaskActions from "./task-actions";
 import TaskFilters, { type TaskFilterValues } from "./task-filters";
 import KanbanBoard from "./kanban-board";
+import TaskCalendar from "./task-calendar";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -103,7 +105,8 @@ function readFilters(params: Record<string, string | string[] | undefined>): Tas
     projectId: get("projectId"),
     assigneeId: get("assigneeId"),
     due: get("due"),
-    view: get("view") === "board" ? "board" : "grid",
+    view:
+      get("view") === "board" ? "board" : get("view") === "calendar" ? "calendar" : "grid",
   };
 }
 
@@ -609,6 +612,11 @@ async function TasksContent({
               Try a different search, or clear the filters above.
             </p>
           </div>
+        ) : filters.view === "calendar" ? (
+          <TaskCalendar
+            tasks={tasks}
+            canReschedule={currentUser.role !== "EMPLOYEE"}
+          />
         ) : filters.view === "board" ? (
           <KanbanBoard
             tasks={tasks}
@@ -748,4 +756,3 @@ export default function TasksPage({
     </Suspense>
   );
 }
-

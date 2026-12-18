@@ -10,7 +10,7 @@ export type TaskFilterValues = {
   projectId: string;
   assigneeId: string;
   due: string;
-  view: "grid" | "board";
+  view: "grid" | "board" | "calendar";
 };
 
 type Option = { id: string; name: string };
@@ -220,7 +220,7 @@ export default function TaskFilters({
             aria-label="Choose view"
             className="flex h-10 rounded-xl bg-slate-100 p-1"
           >
-            {(["grid", "board"] as const).map((view) => (
+            {(["grid", "board", "calendar"] as const).map((view) => (
               <button
                 key={view}
                 type="button"
@@ -232,7 +232,7 @@ export default function TaskFilters({
                     : "text-slate-500 hover:text-slate-800"
                 }`}
               >
-                {view === "grid" ? "▦ Grid" : "☰ Board"}
+                {view === "grid" ? "▦ Grid" : view === "board" ? "☰ Board" : "▣ Calendar"}
               </button>
             ))}
           </div>
